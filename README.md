@@ -1,12 +1,12 @@
-<h1 align="center">Can you spot Kimi?</h1>
+<h1 align="center">Meet Kimi</h1>
 
 <p align="center">
-  <img src="assets/kimi-san-francisco.svg" width="760" alt="Kimi peeking through the window of cable car 77 between the Golden Gate Bridge and the Ferry Building.">
+  <img src="assets/kimi.jpg" width="320" alt="Kimi looking up with his green eyes and both spotted front paws stretched out.">
 </p>
 
 <p align="center">
-  Meet <strong>Kimi</strong>, our snow Bengal in San Francisco.<br>
-  His birthday is July 7, so we gave him cable car 77.
+  Kimi is our snow Bengal. Look closely at his pink nose.<br>
+  You’ll find three little freckles on each side.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@ Open `index.html` in a browser to preview the page. Everything runs locally, inc
 
 - [index.html](index.html) contains Kimi’s introduction, the page title, and the Instagram link.
 - [style.css](style.css) controls the colors, type, and layout. Check the page at phone and desktop widths after a change.
-- [assets/](assets/) holds the two versions of Kimi’s logo, the San Francisco illustration, the favicon, and DM Sans with its [font license](assets/DMSans-OFL.txt).
+- [assets/](assets/) holds the two versions of Kimi’s logo, his portrait, the favicon, and DM Sans with its [font license](assets/DMSans-OFL.txt).
 
 ## Deploying on Vercel
 

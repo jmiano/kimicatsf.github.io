@@ -68,6 +68,21 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const graph=new PedigreeGraph(cats);
   const entries=Object.entries(cats).map(([id,cat])=>Object.assign(cat,{key:Number(id)}));
+  // This family memory belongs to Kimi's card only. It has no graph ID,
+  // search entry or route of its own.
+  const olivia={
+    name:'Olivia',sex:'F',
+    photo:{
+      file:'assets/family/olivia.jpg',focus:[36.8,29,2.46],
+      alt:'Olivia posing on a log against a backdrop of autumn leaves.',
+      credit:'Quality Bengal Kittens',url:'https://quality-bengal-kittens.com/'
+    }
+  };
+  const goodbye={
+    file:'assets/family/olivia-and-kimi.jpg',
+    alt:'Olivia and Kimi snuggled together inside a teal cat carrier.',
+    caption:'The day Olivia went home'
+  };
   const byDb=new Map(entries.filter(c=>c.db).map(c=>[c.db,c]));
   const species=cat=>cat.wild?'Asian leopard cat':cat.breed||'Bengal';
   const record=cat=>cat.record||'https://www.bengal-data.com/search.php?search='+cat.db;
@@ -133,7 +148,7 @@
   // Original line drawings for the tree. Fur follows the documented coat.
   // Eyes and expressions are illustrative.
   function drawCat(cat) {
-    const key=cat.key;
+    const key=cat.key??0;
     const isSnow=['s','m','mm'].includes(cat.coat)||cat.coat?.startsWith('seal');
     const silver=['v','sv'].includes(cat.coat)||/silver|blue/.test(cat.coat);
     const marble=['mm','b'].includes(cat.coat)||/marbled|classic/.test(cat.coat);
@@ -196,12 +211,13 @@
 
   // Use the original files for both the framed crop and the full photograph.
   // Crop in the browser so a visitor can open the entire archival image.
-  function portrait(cat) {
+  function portrait(cat, lazy=false) {
     if (!cat.photo) return illustration(cat);
     const box=el('span','portrait-art photo');
     box.setAttribute('aria-hidden','true');
     const img=new Image();
     img.alt='';
+    if(lazy)img.loading='lazy';
     img.draggable=false;
     img.onload=()=>{
       const [cx,cy,zoom]=cat.photo.focus;
@@ -216,14 +232,14 @@
     return box;
   }
   const photoDialog=$('photo-dialog');
-  function openPhoto(cat) {
+  function openPhoto(name, photo, alt=name) {
     const img=new Image();
-    img.src=cat.photo.file;
-    img.alt=cat.full+(cat.slug==='tory-of-delhi'?' at left':'');
-    $('photo-name').textContent=cat.name;
+    img.src=photo.file;
+    img.alt=photo.alt||alt;
+    $('photo-name').textContent=name;
     $('full-photo').replaceChildren(img);
-    const {url,credit}=cat.photo;
-    $('photo-source').replaceChildren(url?link('Photo · '+credit,url):'Photo · '+credit);
+    const {url,credit,caption}=photo;
+    $('photo-source').replaceChildren(caption||(url?link('Photo · '+credit,url):'Photo · '+credit));
     photoDialog.showModal();
   }
   $('close-photo').onclick=()=>photoDialog.close();
@@ -305,9 +321,11 @@
   function closeFamily(c) {
     const n=tab(c.key);
     const box=disclosure('Close relatives','tree','kin');
-    function relative(role,other) {
-      const row=button('relative','',()=>choose(other.key));
-      row.append(portrait(other),el('strong','',other.name),el('span','',role),icon('chev'));
+    function relative(role,other,open=()=>choose(other.key)) {
+      const row=button('relative','',open);
+      const label=el('strong','',other.name);
+      if(other===olivia)label.append(icon('heart'));
+      row.append(portrait(other,other===olivia),label,el('span','',role),icon('chev'));
       box.append(row);
     }
     const seen=new Set([c.key]);
@@ -327,6 +345,7 @@
       const full=n.parents.every(s=>sibling.parents.includes(s));
       relative(!complete?'Shares '+(p.cat.sex==='M'?'father':'mother'):full?(word==='sister'?'Sister':'Brother'):'Half-'+word,sibling.cat);
     }
+    if(c.key===1)relative('Sister',olivia,meetOlivia);
     return box;
   }
   function familyPaths(c) {
@@ -387,7 +406,8 @@
     d.append(el('p','source-line',cat.records.map(k=>sourceLabel[k]).join(' · ')));
     const refs=el('div','references');
     if(cat.qbk) refs.append(link('QBK · '+cat.name,qbk(cat)));
-    if(cat.mentioned) refs.append(link('QBK · '+cats[cat.mentioned].name+'’s tree',qbk(cats[cat.mentioned])));
+    const relative=cats[cat.mentioned];
+    if(relative?.qbk) refs.append(link('QBK · '+relative.name+'’s tree',qbk(relative)));
     for (const id of cat.links) refs.append(link(...sources[id]));
     if(cat.db) refs.append(link('Bengal-Data · '+cat.name,record(cat)));
     if(cat.chart) {
@@ -411,13 +431,14 @@
     d.append(refs);
     return d;
   }
-  function profile(cat) {
+  function portraitCard(cat,subtitle,relation) {
     const article=el('article','paper portrait-card');
     article.id='profile';
     article.dataset.kind=cat.wild?'wild':cat.sex==='F'?'female':'male';
     article.setAttribute('aria-labelledby','profile-name');
     const cover=el('div','photo-wall');
-    const image=cat.photo ? button('print-photo','',()=>openPhoto(cat)) : el('div','print-photo illustration');
+    const alt=(cat.full||cat.name)+(cat.slug==='tory-of-delhi'?' at left':'');
+    const image=cat.photo ? button('print-photo','',()=>openPhoto(cat.name,cat.photo,alt)) : el('div','print-photo illustration');
     image.append(portrait(cat));
     if(cat.photo) {
       image.setAttribute('aria-label','See full photo of '+cat.name);
@@ -433,10 +454,16 @@
     const heading=el('h2','',cat.name);
     heading.tabIndex=-1;
     heading.id='profile-name';
-    const sub=el('p','full-name',cat.full);
+    const sub=el('p','full-name',subtitle);
     const line=[sex(cat), species(cat)];
-    if(cat.key!==1) line.push(relationship(graph.index.get(cat.key)));
+    if(relation)line.push(relation);
     body.append(heading,sub,el('p','identity',line.join(' · ')));
+    article.append(cover,body);
+    return {article,body};
+  }
+  function profile(cat) {
+    const relation=cat.key===1?'':relationship(tab(cat.key));
+    const {article,body}=portraitCard(cat,cat.full,relation);
     body.append(actions(cat));
     const details=el('dl','quick');
     function stat(name,value,symbol) {
@@ -451,7 +478,7 @@
       details.append(row);
     }
     if(cat.born)stat(cat.key===7?'Born (QBK)':'Born',readableDate(cat.born),'birthday');
-    if(cat.coat)stat(cat.key===1?'Coat (TICA)':'Coat',coats[cat.coat],'coat');
+    if(cat.coat)stat('Coat',coats[cat.coat],'coat');
     if(cat.titles) stat('Titles',cat.titles.split(' ').map(t=>titles[t]),'medal');
     const story=el('p','story-bit');
     const fact=cat.fact||familyFact(cat);
@@ -475,8 +502,33 @@
     body.append(details,story,links);
     if(cat.key!==1)body.append(familyPaths(cat));
     body.append(closeFamily(cat),notes(cat));
-    article.append(cover,body);
     return article;
+  }
+
+  function meetOlivia(event) {
+    // Keep Kimi's open disclosures and the exact place in the scrollable sheet.
+    const trigger=event.currentTarget, kimi=$('profile'), scroll=modal.scrollTop;
+    const {article,body}=portraitCard(olivia,'Kimi’s sister and only littermate');
+    const intro=el('p','story-bit sibling-story','Olivia loved the spotlight. Kimi, then called Oscar, was happy to let her have it.');
+    const memory=el('figure','keepsake');
+    const zoom=button('memory-photo','',()=>openPhoto('Olivia & Kimi',goodbye));
+    zoom.setAttribute('aria-label','See full photo of Olivia and Kimi snuggling');
+    zoom.setAttribute('aria-haspopup','dialog');
+    const photo=new Image(640,514);
+    photo.src=goodbye.file;
+    photo.alt=goodbye.alt;
+    zoom.append(photo,icon('enlarge'));
+    const caption=el('figcaption','','One last snuggle');
+    caption.append(icon('heart'));
+    memory.append(zoom,caption);
+    const story=el('p','story-bit','When Olivia’s family came to pick her up, Oscar curled up beside her in the carrier to say goodbye. We brought him home a couple of days later.');
+    const back=button('action back-to-kimi','Back to Kimi',()=>showCard(cats[1],kimi,trigger,scroll));
+    back.prepend(icon('arrow'));
+    const credits=disclosure('Sources & notes','book','records');
+    credits.append(link('Portrait · '+olivia.photo.credit,olivia.photo.url,'source-credit'),
+      el('p','caveat','Jon and Robyn at QBK described Oscar as the more independent of the two kittens. The story and photo of their goodbye come from Kimi’s family.'));
+    body.append(intro,memory,story,back,credits);
+    showCard(olivia,article);
   }
 
   // Profiles are dialogs on every screen size. Opening and closing one
@@ -503,13 +555,17 @@
   function choose(id) {
     const cat=cats[id];
     viewed=id;
-    $('cat-profile').replaceChildren(profile(cat));
+    showCard(cat,profile(cat));
+    address();
+  }
+  function showCard(cat,article,focus=$('dismiss'),scroll=0) {
+    $('cat-profile').replaceChildren(article);
     $('sheet-title').replaceChildren(portrait(cat),el('span','',cat.name));
     if(!modal.open)modal.showModal();
-    $('dismiss').focus({preventScroll:true});
-    modal.scrollTop=0;
-    $('sheet-bar').classList.remove('pinned');
-    address();
+    modal.scrollTop=scroll;
+    $('sheet-bar').classList.toggle('pinned',modal.scrollTop>114);
+    focus.focus({preventScroll:true});
+    if(focus!==$('dismiss'))focus.scrollIntoView({block:'nearest',behavior:'instant'});
     announce(cat.name+'’s profile');
   }
   modal.addEventListener('scroll',()=>$('sheet-bar').classList.toggle('pinned',modal.scrollTop>114),{passive:true});
@@ -525,7 +581,11 @@
   }
   for(const [d,btn] of [[modal,'dismiss'],[directory,'close-find'],[origins,'close-roots']]) {
     $(btn).onclick=()=>closePanel(d);
-    d.addEventListener('cancel',e=>{e.preventDefault();closePanel(d);});
+    d.addEventListener('cancel',e=>{
+      e.preventDefault();
+      const back=d===modal&&d.querySelector('.back-to-kimi');
+      if(back)back.click();else closePanel(d);
+    });
     d.addEventListener('click',e=>{
       if(d!==e.target)return;
       const r=d.getBoundingClientRect();

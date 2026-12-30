@@ -23,7 +23,7 @@ Open [Kimi’s interactive pedigree](https://kimicatsf.com/pedigree.html) to mee
 
 ## What the family records show
 
-There are 820 distinct cats including Kimi and 1,310 recorded parent links. The longest branch spans 29 generations, counting Kimi and 28 parent links. The first seven generations of ancestors are complete. Selected lines continue farther back. The connections begin with Kimi’s TICA breeder slip, Sunny’s certified pedigree and Kiki Dee’s pedigree. [Quality Bengal Kittens](https://quality-bengal-kittens.com/cats/solanaranch-oscar/), other breeders, TICA results, registries and public pedigrees supplement those records. Each profile has **Sources & notes**. A chart link may include directions from the cat at the top of the published chart to the relevant parent pair.
+There are 820 distinct cats including Kimi and 1,310 recorded parent links. The longest branch spans 29 generations, counting Kimi and 28 parent links. The first seven generations of ancestors are complete. Selected lines continue farther back. The connections begin with Kimi’s TICA breeder slip, Sunny’s certified pedigree and Kiki Dee’s pedigree. [Quality Bengal Kittens](https://quality-bengal-kittens.com/), other breeders, TICA results, registries and public pedigrees supplement those records. Each profile has **Sources & notes**. A chart link may include directions from the cat at the top of the published chart to the relevant parent pair.
 
 ### The Millwood connection
 
@@ -47,7 +47,7 @@ The graph stops at uncertain links, including conflicting reports about early Mi
 
 ### Reading the profiles
 
-- Kimi went by Oscar at QBK. His registration lists a seal mink spotted coat. His breeder describes him as seal sepia.
+- Kimi went by Oscar at QBK. His registration lists a seal mink spotted coat. His breeder described him as seal sepia.
 - Kiki Dee’s paperwork and [current breeder page](https://quality-bengal-kittens.com/cats/solanaranch-double-take/) list Regional Winner. An earlier version of her breeder biography also lists International Winner. Both appear in the **Titles** row. Her [Wisdom Panel report](https://www.wisdompanel.com/app/s/d801qph) shows 37% genetic diversity.
 - Dee Dee’s birth date follows her breeder. For Patman and Maisie, the sources agree only on the year.
 - The cheek pattern on a profile is pink for females and seafoam for males. All Asian leopard cats use honey yellow. The profile also spells out the cat’s sex and species.

@@ -7,7 +7,8 @@
 
 <p align="center">
   <a href="https://kimicatsf.com/"><strong>kimicatsf.com</strong></a> &nbsp; · &nbsp;
-  <a href="https://www.instagram.com/kimicatsf/"><strong>@kimicatsf on Instagram</strong></a>
+  <a href="https://www.instagram.com/kimicatsf/"><strong>@kimicatsf on Instagram</strong></a> &nbsp; · &nbsp;
+  <a href="mailto:kimicatsf@gmail.com"><strong>Email Kimi</strong></a>
 </p>
 
 Kimi is a snow Bengal with six freckles, three on each side of his pink nose. Tap his [windowsill portrait](https://kimicatsf.com/) to make him purr.
@@ -15,10 +16,12 @@ Kimi is a snow Bengal with six freckles, three on each side of his pink nose. Ta
 ## Explore
 
 - [About Kimi](https://kimicatsf.com/about.html) tells the story behind his name and the number 77.
-- [Pedigree](https://kimicatsf.com/pedigree.html) is the home of his family tree, coming soon.
-- [Bengal Advice](https://kimicatsf.com/advice.html) shares a few ways to play indoors.
-- [Favorite Products](https://kimicatsf.com/favorites.html) shows Kimi trying his toys on Instagram.
+- [Kimi’s Pedigree](https://kimicatsf.com/pedigree.html) connects 820 cats across 29 generations. Meet his parents, Sunny and Kiki Dee, or follow both sides of his family back to [Kabuki of Millwood](https://kimicatsf.com/pedigree.html#trace=kabuki).
+- [Bengal Advice](https://kimicatsf.com/advice.html) shares how we chose a Bengal and the resources that helped us prepare for Kimi.
 - [Race Game](https://kimicatsf.com/race.html) puts you behind the wheel of car 77. Steer with the arrow keys or tap a lane.
+- Favorite Products is coming soon.
+
+The [pedigree guide](PEDIGREE.md) explains how to read the family tree, check a source and edit the records. We used AI to help assemble the tree. It hasn’t been independently verified. Please [email Kimi](mailto:kimicatsf@gmail.com) with corrections.
 
 ## Preview and edit
 

@@ -5,17 +5,47 @@ if (photo) {
   const status = portrait.querySelector('.purr');
   const reactions = ['Prrrr…', 'Mrrp!', 'More, please!', 'Purrrr!'];
   let turn = 0, clearPurr;
+  let audio, hoverTimer, hovered = false;
+
+  function playPurr() {
+    if (document.hidden || !window.Audio) return;
+    audio ??= new Audio('assets/kimi-purr.mp3');
+    if (!audio.paused) return;
+    audio.currentTime = 0;
+    // A browser may block sound before the first click. Petting Kimi retries it.
+    audio.play().catch(() => {});
+  }
+  function endHover() {
+    clearTimeout(hoverTimer);
+    hovered = false;
+  }
+  function stopPurr() {
+    endHover();
+    audio?.pause();
+  }
+  window.addEventListener('pagehide', stopPurr);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopPurr(); });
+  photo.addEventListener('pointercancel', endHover);
+  photo.addEventListener('pointerdown', () => clearTimeout(hoverTimer));
   photo.addEventListener('pointermove', e => {
+    // Wait for actual movement so loading under a parked cursor stays quiet.
+    if (!hovered && !e.buttons && (e.pointerType === 'mouse' || e.pointerType === 'pen')) {
+      hovered = true;
+      hoverTimer = setTimeout(playPurr, 220);
+    }
     if (e.pointerType !== 'mouse' || reduceMotion.matches) return;
     const box = portrait.getBoundingClientRect();
     photo.style.setProperty('--ry', ((e.clientX-box.left)/box.width-.5)*12+'deg');
     photo.style.setProperty('--rx', (.5-(e.clientY-box.top)/box.height)*12+'deg');
   });
   photo.addEventListener('pointerleave', () => {
+    endHover();
     photo.style.removeProperty('--rx');
     photo.style.removeProperty('--ry');
   });
   photo.addEventListener('click', event => {
+    clearTimeout(hoverTimer);
+    playPurr();
     status.textContent = reactions[turn++ % reactions.length];
     clearTimeout(clearPurr);
     clearPurr = setTimeout(() => status.textContent = '', 1650);

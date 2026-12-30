@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://kimicatsf.com/</loc>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/kimi-windowsill-1280.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://kimicatsf.com/about.html</loc>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/sleep-640.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/profile-600.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/bag-540.webp</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://kimicatsf.com/pedigree.html</loc>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/kimi.jpg</image:loc>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://kimicatsf.com/advice.html</loc>
+  </url>
+  <url>
+    <loc>https://kimicatsf.com/race.html</loc>
+  </url>
+</urlset>

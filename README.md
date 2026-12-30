@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://kimicatsf.com/"><strong>kimicatsf.com</strong></a> &nbsp; · &nbsp;
   <a href="https://www.instagram.com/kimicatsf/"><strong>Follow @kimicatsf on Instagram</strong></a>
 </p>
 
@@ -21,6 +22,6 @@ Open `index.html` in a browser to preview the page. Everything runs locally, inc
 - [style.css](style.css) controls the colors, type, and layout. Check the page at phone and desktop widths after a change.
 - [assets/](assets/) holds the two versions of Kimi’s logo, his portrait, the favicon, and DM Sans with its [font license](assets/DMSans-OFL.txt).
 
-## Deploying on Vercel
+## Publishing with GitHub Pages
 
-Import this repository, choose **Other** as the framework preset, and use the repository root as the project directory. Leave the build command empty. Vercel can serve the HTML and CSS directly.
+GitHub Pages publishes the root of `main` to [kimicatsf.com](https://kimicatsf.com/) after each push. Keep [CNAME](CNAME) in the repository root so future deployments retain the custom domain. Both `www.kimicatsf.com` and `kimicatsf.github.io` redirect to the main address.

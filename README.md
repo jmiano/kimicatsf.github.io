@@ -1,27 +1,33 @@
-<h1 align="center">Meet Kimi</h1>
-
 <p align="center">
-  <img src="assets/kimi.jpg" width="320" alt="Kimi looking up with his green eyes and both spotted front paws stretched out.">
-</p>
-
-<p align="center">
-  Kimi is our snow Bengal. Look closely at his pink nose.<br>
-  You’ll find three little freckles on each side.
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/kimi-primary-dark-1052.png">
+    <img src="assets/kimi-primary-color-1052.png" width="360" alt="Kimi’s seafoam eyes, six freckles and hand-drawn name">
+  </picture>
 </p>
 
 <p align="center">
   <a href="https://kimicatsf.com/"><strong>kimicatsf.com</strong></a> &nbsp; · &nbsp;
-  <a href="https://www.instagram.com/kimicatsf/"><strong>Follow @kimicatsf on Instagram</strong></a>
+  <a href="https://www.instagram.com/kimicatsf/"><strong>@kimicatsf on Instagram</strong></a>
 </p>
 
-## Working on Kimi’s website
+Kimi is a snow Bengal with six freckles, three on each side of his pink nose. Tap his [windowsill portrait](https://kimicatsf.com/) to make him purr.
 
-Open `index.html` in a browser to preview the page. Everything runs locally, including the illustrations and font. You can edit a file, save it, and refresh the page to see your changes.
+## Explore
 
-- [index.html](index.html) contains Kimi’s introduction, the page title, and the Instagram link.
-- [style.css](style.css) controls the colors, type, and layout. Check the page at phone and desktop widths after a change.
-- [assets/](assets/) holds the two versions of Kimi’s logo, his portrait, the favicon, and DM Sans with its [font license](assets/DMSans-OFL.txt).
+- [About Kimi](https://kimicatsf.com/about.html) tells the story behind his name and the number 77.
+- [Pedigree](https://kimicatsf.com/pedigree.html) is the home of his family tree, coming soon.
+- [Bengal Advice](https://kimicatsf.com/advice.html) shares a few ways to play indoors.
+- [Favorite Products](https://kimicatsf.com/favorites.html) shows Kimi trying his toys on Instagram.
+- [Race Game](https://kimicatsf.com/race.html) puts you behind the wheel of car 77. Steer with the arrow keys or tap a lane.
 
-## Publishing with GitHub Pages
+## Preview and edit
 
-GitHub Pages publishes the root of `main` to [kimicatsf.com](https://kimicatsf.com/) after each push. Keep [CNAME](CNAME) in the repository root so future deployments retain the custom domain. Both `www.kimicatsf.com` and `kimicatsf.github.io` redirect to the main address.
+Open [index.html](index.html) locally, or serve the repository root with `python3 -m http.server 8000 --bind 127.0.0.1` and visit [the preview](http://127.0.0.1:8000/). The site uses static HTML, CSS and JavaScript. There is no build step.
+
+The Seafoam palette lives in [style.css](style.css). Kimi’s name uses Toffee brown in the logo artwork. The website keeps its warm Milk background in either system theme. The lettering stays the same in the two versions of this README logo. Local font licenses cover [DM Sans](assets/DMSans-OFL.txt) and [Fraunces](assets/Fraunces-OFL.txt).
+
+[site.js](site.js) handles the portrait and gallery. [race.js](race.js) draws the game and stores the best score in the visitor’s browser. Check the menu and game on a phone and a laptop before publishing.
+
+## Publishing
+
+GitHub Pages serves the root of `main`. Keep [CNAME](CNAME) in the root so updates retain the custom domain. Both [www.kimicatsf.com](https://www.kimicatsf.com/) and [kimicatsf.github.io](https://kimicatsf.github.io/) redirect to [kimicatsf.com](https://kimicatsf.com/).

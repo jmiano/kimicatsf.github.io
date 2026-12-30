@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-labelledby="title description">
+  <title id="title">Kimi’s favorite things</title>
+  <desc id="description">A green tote filled with a striped ball and feather toy, with a pink heart on the front.</desc>
+  <g stroke="#32241B" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Back handle and opening -->
+    <path d="M37 35C36 7 64 4 67 33" fill="none" stroke-width="8"/>
+    <path d="M37 35C36 7 64 4 67 33" fill="none" stroke="#C59A6F" stroke-width="2.5"/>
+    <path d="M11 38L23 28L79 27L81 48L11 51Z" fill="#785337" stroke-width="3.8"/>
+    <!-- The ball and curved plume echo Kimi's feather wand. -->
+    <g transform="rotate(-26 28 30)" stroke-width="3.7">
+      <circle cx="28" cy="30" r="14.5" fill="#F0B650"/>
+      <path d="M15 24Q28 19 41 24Q43 28 42 32Q28 28 14 32Q13 28 15 24Z" fill="#FFF6E5" stroke-width="2.5"/>
+    </g>
+    <path d="M61 30C58 14 78 4 90 5Q92 12 86 20L80 21L84 24Q79 34 65 34Z" fill="#EFA2AF" stroke-width="3.8"/>
+    <path d="M55 41Q64 26 79 15M68 25L70 18M66 28L74 26" stroke-width="2.7" fill="none"/>
+    <!-- Gusset, front and folded edge -->
+    <path d="M70 38L80 28L88 76Q89 82 72 87L60 72Z" fill="#C59A6F" stroke-width="4"/>
+    <path d="M78 50L81 74L76 79" fill="none" stroke-width="2.3"/>
+    <path d="M13 35Q40 38 69 34Q73 33 73 38L77 81Q78 88 70 88H13Q6 88 7 81L10 40Q10 35 13 35Z" fill="#A5CFBD" stroke-width="4.2"/>
+    <path d="M12 43Q38 46 72 42M14 81H37M42 81H47" stroke-width="2.3" fill="none"/>
+    <path d="M24 44C23 6 58 5 57 44" fill="none" stroke-width="8.4"/>
+    <path d="M24 44C23 6 58 5 57 44" fill="none" stroke="#FFF6E5" stroke-width="2.6"/>
+    <circle cx="24" cy="44" r="3.6" fill="#F0B650" stroke-width="2.2"/>
+    <circle cx="57" cy="44" r="3.6" fill="#F0B650" stroke-width="2.2"/>
+    <path d="M42 76C37 73 26 65 26 58C26 49 37 47 42 55C47 46 59 48 59 58C59 65 48 73 42 76Z" fill="#EFA2AF" stroke-width="3.8"/>
+    <path d="M31 58Q32 54 35 55" stroke="#FFF6E5" stroke-width="3" fill="none"/>
+    <path d="M8 7L14 13M4 18L9 19" stroke-width="3.2" fill="none"/>
+  </g>
+</svg>

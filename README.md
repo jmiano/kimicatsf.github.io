@@ -24,7 +24,7 @@ Kimi is a snow Bengal with six freckles, three on each side of his pink nose. Ta
 
 Open [index.html](index.html) locally, or serve the repository root with `python3 -m http.server 8000 --bind 127.0.0.1` and visit [the preview](http://127.0.0.1:8000/). The site uses static HTML, CSS and JavaScript. There is no build step.
 
-The Seafoam palette lives in [style.css](style.css). Kimi’s name uses Toffee brown in the logo artwork. The website keeps its warm Milk background in either system theme. The lettering stays the same in the two versions of this README logo. Local font licenses cover [DM Sans](assets/DMSans-OFL.txt) and [Fraunces](assets/Fraunces-OFL.txt).
+The Seafoam palette lives in [style.css](style.css). Kimi’s name uses deep Sable brown on Milk. The website keeps this warm, light background in either system theme. On GitHub’s dark backgrounds, the README logo keeps his seafoam eyes and switches the lettering to Milk. Local font licenses cover [DM Sans](assets/DMSans-OFL.txt) and [Fraunces](assets/Fraunces-OFL.txt).
 
 [site.js](site.js) handles the portrait and gallery. [race.js](race.js) draws the game and stores the best score in the visitor’s browser. Check the menu and game on a phone and a laptop before publishing.
 

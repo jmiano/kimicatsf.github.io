@@ -1,6 +1,6 @@
 @font-face{font-family:"DM Sans";src:url("assets/DMSans.woff2") format("woff2");font-weight:100 1000;font-display:swap}
 @font-face{font-family:Fraunces;src:url("assets/Fraunces.woff2") format("woff2");font-weight:100 900;font-display:swap}
-/* Kimi 1.3 · Seafoam. The logo SVG uses Toffee (#A2724F) for the drawn name. */
+/* Kimi 2.0 · Seafoam. The drawn name uses Sable (#32241B). */
 :root{
   color-scheme:only light;
   --milk:#FFF6E5;

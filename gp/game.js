@@ -446,7 +446,7 @@
       this.after=0;this.lights=0;this.intro=0;this.remainder=0;
       this.samples.length=0;
       this.view.reset(r);
-      this.hud.reset(this.mode,this.touch,this.profile.best[this.mode]);
+      this.hud.reset(this.mode,this.touch,this.profile.best[this.mode],this.profile.sectors[this.mode]);
       this.sound.start(this.mode);
       el('race-live').innerText=r.event.title+'. Get ready.';
       this.lastTime=null;

@@ -5,7 +5,8 @@
   const {sin,cos,PI,atan,min,tan}=Math;
   const rad=PI/180;
   // Camera/target vectors are either world coordinates or (distance, offset, height) on the course.
-  const stops=[
+  // prettier-ignore
+  const stops = [
     [211,'Golden Gate','They traced my cheek to build a track. This bridge follows the top stripe.',
       [41,64,-99],[214,36,33],50,0],
     [623,'Whisker Tunnel','Three freckles on each side. You can count them at 200 km/h, right?',

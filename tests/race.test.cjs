@@ -260,3 +260,36 @@ test('the static page loads every game module once and bundles its renderer depe
   assert.ok(html.includes('href="race-classic.html"'));
   assert.ok(text('race-classic.html').includes('href="race.html"'));
 });
+
+test('blind spots follow the driver in reverse, with no warning for clear air or a jump',()=>{
+  for(const mode of [0,1]){
+    const race=new GP.Race(course,mode);
+    const [left,near,far]=race.rivals;
+    assert.equal(GP.alongside(race,-1),undefined);
+    assert.equal(GP.alongside(race,1),undefined);
+    Object.assign(left,{x:-3,d:-4});
+    Object.assign(near,{x:2.3,d:1});
+    Object.assign(far,{x:3.1,d:-6.2});
+    assert.equal(GP.alongside(race,1),near);
+    assert.equal(GP.alongside(race,-1),left);
+    near.lift=3;
+    assert.equal(GP.alongside(race,1),far);
+    far.d=4;
+    assert.equal(GP.alongside(race,1),undefined);
+  }
+});
+
+test('sector callouts compare each stretch with its own best using the timing sheet precision',()=>{
+  const bests=[18050,18200,17000];
+  const r={splits:[],time:0};
+  assert.equal(GP.sectorDelta(r,bests),null);
+  r.splits.push(18.0278);r.time=18.3;
+  assert.equal(GP.sectorDelta(r,bests),-23);
+  r.time=21;
+  assert.equal(GP.sectorDelta(r,bests),null);
+  r.splits.push(36.2495);r.time=37;
+  assert.equal(GP.sectorDelta(r,[0,0,0]),null);
+  assert.equal(GP.sectorDelta(r,bests),22);
+  r.splits.push(53.11);r.time=53.11;
+  assert.equal(GP.sectorDelta(r,bests),null);
+});

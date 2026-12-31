@@ -8,7 +8,8 @@
   // (horizontal, vertical) samples along the two stripes in Kimi's cheek artwork,
   // in the unscaled 344 × 220 drawing coordinates. Elevation is independent.
   // The left ends stay open. The sharp shared tip becomes a banked hairpin.
-  const drawing=[
+  // prettier-ignore
+  const drawing = [
     [13,34,16],[26,33.8,16],[43,39,16],[60,45.5,16],[76,48,16],
     [94,45,16],[113,38.4,16],[134,31,16],[148,29.4,17],[158,32.5,19],
     [167,44.5,23],[177,53.8,27],[191,57.6,31],[213,59.2,37],

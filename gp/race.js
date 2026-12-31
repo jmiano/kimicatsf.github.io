@@ -30,7 +30,8 @@
     return districts[i][1];
   }
   // Fish draw a racing line through the bends. Some lucky sevens take the long way around.
-  const lines=[
+  // prettier-ignore
+  const lines = [
     [54,0,0],[142,-2,-3.7],[230,-3.7,-1],[332,1.4,3.5],[453,4,2.5],
     [551,-1,-2],[628,1.2,4.5],[731,2,-2],[805,-4,-3],[914,0,2],
     [1008,1,0],[1114,-2,-4.4],[1236,-4,-2],[1320,0,-1.8],

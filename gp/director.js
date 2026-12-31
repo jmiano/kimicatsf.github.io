@@ -9,7 +9,8 @@
   const angles=['TV','Chase','Kimi','Aerial','Driver'];
   // Cuts are tied to landmarks so they follow a slow or a fast run equally well.
   // Angle around the car in degrees (0 = face, 180 = tail), radius, height, lens and lead.
-  const shots=[
+  // prettier-ignore
+  const shots = [
     [0,      'rig', -34,  -7,  5.8, 1.63, 36, .18],
     [95,     'rig', 147, 183,  7.2, 1.73, 41, 2.2],
     [246, 'bridge'],

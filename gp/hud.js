@@ -145,6 +145,26 @@
     const a=samples[low*5],b=samples[high*5];
     return (low+clamp((d-a)/max(1,b-a)))/20;
   }
+  // The chase camera shows cars alongside. From the tub, give each blind
+  // spot a number board for the closest car. Track lateral coordinates are
+  // already in the driver's frame, even in the reverse event.
+  function alongside(race,side){
+    const p=race.p;
+    let nearest,score=Infinity;
+    for(const other of race.rivals){
+      const offset=side*(other.x-p.x),lead=other.d-p.d;
+      if(offset<.94||offset>6.8||lead< -8.6||lead>3.2||abs(other.lift-p.lift)>1.75)continue;
+      const distance=offset*offset+lead*lead;
+      if(distance<score){score=distance;nearest=other}
+    }
+    return nearest;
+  }
+  function sectorDelta(race,bests){
+    const i=race.splits.length-1;
+    if(i<0||i>1||!bests?.[i]||race.time-race.splits[i]>2.6)return null;
+    const value=milliseconds(race.splits[i])-milliseconds(race.splits[i-1]||0);
+    return value-bests[i];
+  }
   class HUD {
     constructor(canvas,track){
       this.canvas=canvas;
@@ -179,7 +199,8 @@
       this.shadow.addColorStop(.68,'rgba(31,18,13,0)');
       this.shadow.addColorStop(1,'rgba(28,17,17,.38)');
     }
-    reset(mode,touch,record){
+    reset(mode,touch,record,bestSectors){
+      this.bestSectors=bestSectors;
       this.time=0;this.msg=null;this.flick=0;this.front=0;
       this.touch=touch;this.pb=record;
       this.zoneTime=0;this.speed=0;this.burst=0;this.updatePlace=0;
@@ -278,13 +299,40 @@
       c.translate(extra,0);
       rect(c,85,94,1.7,23,1,'#fdf4df77');
       for(let i=0;i<3;i++)label(c,'7',106+i*23,107,25,r.sevens>i?gold:'#a3998e','center',1000,.1);
-      if(trial&&(r.target||this.pb>0)&&!compact){
+      const delta=sectorDelta(r,this.bestSectors);
+      if(delta!==null&&(!compact||this.height>660||!this.portrait)){
+        // A short sector comparison uses the PB slot, leaving the middle
+        // of the screen free for the upcoming road.
+        const word=(delta<0?'−':'+')+(abs(delta)/1000).toFixed(3);
+        rect(c,0,134,173,37,15,black,milk,2);
+        label(c,'S'+r.splits.length,25,153,19,white,'center',900,.10);
+        label(c,word+' s',102,154,20,delta<=0?speedColor:pink,'center',900,.045);
+      }else if(trial&&(r.target||this.pb>0)&&!compact){
         rect(c,0,134,173,34,15,'rgba(42,30,26,.82)');
         label(c,(r.family?r.family.name+'  ':r.target?'VS  ':'PB  ')+timeText(r.target||this.pb),86,151,r.family?16:18,milk,'center',880);
       }
       c.restore();
     }
 
+    spotter(c,r,side){
+      const car=alongside(r,side);
+      if(!car)return;
+      const lead=car.d-r.p.d;
+      const color='#'+GP.liveries[car.paint].trim.toString(16).padStart(6,'0');
+      const s=this.scale,x=side===1?this.width-this.inset:this.inset;
+      const y=this.height*(this.short?.57:.54);
+      c.save();c.translate(x-side*39*s,y);c.scale(s,s);
+      c.globalAlpha=clamp((lead+8.6)/3)*clamp((3.2-lead)/1.32);
+      rect(c,-25,-17,50,34,10,black,milk,2);
+      label(c,car.number,0,1,23,color,'center',980,.08);
+      // The chevron points back as the other driver drops behind.
+      c.scale(side,1);c.translate(36,0);c.rotate(clamp(-lead*.161,0,.94));
+      c.lineCap='round';c.lineJoin='round';
+      c.beginPath();c.moveTo(-4,-11);c.lineTo(6,0);c.lineTo(-4,11);
+      c.lineWidth=11;c.strokeStyle=black;c.stroke();
+      c.lineWidth=6;c.strokeStyle=lead> -3.6?gold:milk;c.stroke();
+      c.restore();
+    }
     location(c,r){
       const w=this.width,h=this.height;
       const mini=this.portrait||this.short||this.touch;
@@ -444,9 +492,13 @@
       if(!this.reduced&&this.burst>.015)this.velocity(c,r.time,this.burst);
       this.rank(c,r);
       this.location(c,r);
+      if(this.onboard&&!lookBack&&r.rivals.length){
+        this.spotter(c,r,-1);
+        this.spotter(c,r,1);
+      }
       this.instruments(c,r,lookBack);
       this.message(c,r,lights,lookBack);
     }
   }
-  Object.assign(GP,{MapView,HUD,timeText,suffix,split,milliseconds});
+  Object.assign(GP,{MapView,HUD,timeText,suffix,split,milliseconds,alongside,sectorDelta});
 })();

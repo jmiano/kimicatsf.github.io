@@ -210,6 +210,7 @@
       this.player.position.set(0,0,0);
       this.player.rotation.set(0,2.26+sin(t*.27)*.063+angle,0);
       this.driver.root.visible=true;
+      this.driver.head.visible=true;
       if(this.driver.light)this.driver.light.root.visible=false;
       this.driver.root.rotation.set(0,0,0);
       const blink=max(0,1-abs(((t+.4)%4.36)-2.19)*13);
@@ -238,7 +239,9 @@
     }
     renderRace(race,clock,dt,lights,after,tokens,lookBack=false,director=null){
       const {player,track,camera}=this;
-      const light=this.factor<.79&&!race.done;
+      const inside=director?director.onboard:this.onboard&&!lookBack&&!race.done;
+      this.driver.head.visible=!inside;
+      const light=this.factor<.79&&!race.done&&!inside;
       if(light&&!this.driver.light){
         const chassis=this.driver.light=GP.createCar(this.skin,'77',false);
         chassis.jets=GP.jets(chassis.jump);
@@ -271,11 +274,11 @@
       const turn=p.steer*(1-finishStep);
       const lift=p.lift*clamp(1-after*3.4);
       const yaw=p.yaw*(1-finishStep);
-      driver.root.rotation.y=yaw;
-      const twist=this.reduced?0:(p.twist||0);
+      driver.root.rotation.y=inside?yaw*.5:yaw;
+      const twist=this.reduced||inside?0:(p.twist||0);
       const blink=race.done&&after>2&&!this.reduced?max(0,1-abs(((after-2)%3.36)-1.88)*14):0;
       const wave=race.done&&!this.reduced?ease(clamp((after-1.59)*2.54))*ease(clamp((4.287-after)*2.7)):0;
-      driver.pose(t,p.spin+coast,turn,-turn*.245+finishStep*.364,lift,p.pitch*(1-finishStep),p.roll*(1-finishStep),blink,twist,wave);
+      driver.pose(t,p.spin+coast,turn,-turn*.245+finishStep*.364,lift,p.pitch*(1-finishStep)*(inside?.28:1),p.roll*(1-finishStep)*(inside?.55:1),blink,twist,wave);
       driver.jets(clock,race.done?0:this.level);
       if(race.done){
         this.parked??=parkField(race);
@@ -347,8 +350,21 @@
         portrait?0:-this.width*.185*reveal,portrait?this.height*.214*reveal:0,this.width,this.height);
       const finishFov=portrait?2*atan(max(5.38,8.64*aspect)/(2*aspect*5.6))/rad:max(36,48-(aspect-1.5)*13);
       camera.fov=mix(fov,finishFov,this.reduced?reveal:ease(finishStep));
-      if(director)director.update(this,race,q);
-      this.items.update(race,t,dt,director?camera:null);
+      if(inside){
+        // The helmet camera follows the tub, with a level horizon through a
+        // trick. Keep both the racing line and the steering display in frame.
+        driver.wheelRig.paint(race,lights,this.mph);
+        const a=portrait?85:Math.max(61,68-(aspect-1.78)*8);
+        camera.fov=a+(this.reduced?0:2*speed+3*k);
+        const down=portrait?.078:.171;
+        const eye=driver.body.localToWorld(V(0,1.238,.064));
+        const target=driver.body.localToWorld(V(0,1.238-12*down,-12));
+        camera.position.copy(eye);
+        camera.up.copy(up).lerp(q.up,this.reduced?.33:.86);
+        camera.lookAt(target);
+      }
+      if(director&&!inside)director.update(this,race,q);
+      this.items.update(race,t,dt,director||inside?camera:null);
       this.fx.update(race,camera,clock,dt,tokens,this.reduced);
       this.draw(t,player.position,q.dir,false);
     }

@@ -6,7 +6,7 @@
   const {PI,sin,cos,atan,atan2,tan,max,min,abs}=Math;
   const rad=PI/180;
   const worldUp=V(0,1,0);
-  const angles=['TV','Chase','Kimi','Aerial'];
+  const angles=['TV','Chase','Kimi','Aerial','Driver'];
   // Cuts are tied to landmarks so they follow a slow or a fast run equally well.
   // Angle around the car in degrees (0 = face, 180 = tail), radius, height, lens and lead.
   const shots=[
@@ -38,6 +38,7 @@
       this.manual=false;this.angle=-.61;this.height=.268;
       this.kind='';
     }
+    get onboard(){return !this.manual&&this.index===4}
     get name(){return this.manual?'Orbit':angles[this.index]}
     next(){
       this.index=this.manual?0:(this.index+1)%angles.length;

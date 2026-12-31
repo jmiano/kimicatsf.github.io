@@ -8,7 +8,7 @@ const path=require('node:path');
 const text=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
 // art and hud declare vector paths at module load. No DOM, canvas, network or GPU is needed here.
 global.Path2D=class {moveTo(){} lineTo(){}};
-for(const name of ['vendor/three.min','art','course','race','playback','hud','ghost','family','timing','records']){
+for(const name of ['vendor/three.min','art','steering','course','race','playback','hud','ghost','family','timing','records']){
   const file='gp/'+name+'.js';
   vm.runInThisContext(text(file),{filename:file});
 }
@@ -221,4 +221,42 @@ test('family ghosts use playable recordings, with Oscar revealed by two actual w
     assert.equal(GP.markFamily(wins,{...trial,family:entry,time:run.time-.01}),false);
   }
   assert.deepEqual(GP.readFamily([...wins,'oscar','fake']),['sunny','kiki','oscar']);
+});
+
+test('the wheel, speedometer and race stats agree across units and gear changes',()=>{
+  assert.equal(GP.speedText(0,false),0);
+  assert.equal(GP.speedText(25,false),90);
+  assert.equal(GP.speedText(25,true),56);
+  assert.equal(GP.speedText(1609.344/36,true),100);
+  assert.equal(GP.gearIndex(0),0);
+  for(let n=1;n<=6;n++){
+    const change=5+n*12;
+    assert.equal(GP.gearIndex(change-.01),n-1);
+    assert.equal(GP.gearIndex(change),n);
+  }
+});
+
+test('the static page loads every game module once and bundles its renderer dependencies',()=>{
+  const html=text('race.html');
+  const scripts=Array.from(html.matchAll(/<script src="(gp\/[^"?]+)(?:\?[^"]*)?" defer>/g),m=>m[1]);
+  const files=fs.readdirSync(path.resolve(__dirname,'../gp')).filter(f=>f.endsWith('.js')).map(f=>'gp/'+f);
+  assert.equal(scripts[0],'gp/vendor/three.min.js');
+  assert.equal(scripts[1],'gp/art.js');
+  assert.equal(scripts.at(-1),'gp/game.js');
+  assert.deepEqual(scripts.slice(1).sort(),files.sort());
+  for(const file of files){
+    const source=text(file);
+    new vm.Script(source,{filename:file});
+    for(const [,name] of source.matchAll(/\bT\.([A-Z]\w*|mergeGeometries)\b/g)){
+      assert.ok(name in GP.T,file+' needs three.'+name);
+    }
+    for(const [,clip] of source.matchAll(/['"]((?:gp\/audio|assets)\/[\w.-]+\.mp3)['"]/g)){
+      assert.ok(fs.statSync(path.resolve(__dirname,'..',clip)).size>1000,'missing '+clip);
+    }
+  }
+  for(const id of html.matchAll(/<use href="#([^"]+)"/g)){
+    assert.ok(html.includes('id="'+id[1]+'"'),'missing icon '+id[1]);
+  }
+  assert.ok(html.includes('href="race-classic.html"'));
+  assert.ok(text('race-classic.html').includes('href="race.html"'));
 });

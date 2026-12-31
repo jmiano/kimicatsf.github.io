@@ -242,7 +242,7 @@
       this.surroundings(race,t);
       const v=race.done?p.v*Math.exp(-after*1.8):p.v;
       const speed=clamp(v/71);
-      const gear=Math.floor(max(v-5,0)/12);
+      const gear=GP.gearIndex(v);
       const load=lights>=0?.31+.1*sin(t*12)+.29*lights/5:1;
       const freq=lights>=0?57+load*110:65+min(v,17)*5.8+.64*v+4.73*(v-gear*12);
       const pitch=freq*(p.air>0?1.094:1)*(1+.008*sin(t*44));

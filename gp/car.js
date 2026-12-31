@@ -372,12 +372,6 @@
       box(body,main,0,.83,.66,.395,.247,.438,.076).rotation.x=.216;
       box(body,accent,0,.921,.615,.404,.057,.37,.026).rotation.x=.216;
       orb(body,dark,0,.94,.78,.129,.067,.076);
-      rod(body,main,V(.304,.79,.012),V(.194,.81,-.456),.099,.078);
-      orb(body,number==='77'?milk:spec.head,.194,.81,-.487,.091,.088,.098,20);
-      for(const n of [-1,1])curve(body,0xac8262,[[.194+n*.028,.82,-.58],[.194+n*.031,.85,-.57]],.004,4,5);
-      curve(body,dark,[[-.153,.756,-.52],[-.205,.814,-.512],[-.176,.888,-.522],[0,.913,-.53],[.176,.888,-.522],[.205,.814,-.512],[.153,.756,-.52]],.025,26);
-      box(body,dark,0,.807,-.508,.312,.094,.056,.019);
-      for(const n of [-1,0,1])orb(body,n===0?accent:light,n*.054,.813,-.54,.012,.012,.006,8);
     }
     if(hi)weld(body);
   }
@@ -405,8 +399,8 @@
   }
   // Kimi takes his left paw off the wheel to wave. Keep the elbow on a
   // two-link chain so that the wrist can move without stretching the sleeve.
-  function wavingPaw(body,spec){
-    const shoulder=V(-.287,.766,-.091),hand=group(body);
+  function drivingPaw(body,spec,side){
+    const shoulder=V(.287*side,.766,-.091),hand=group(body);
     const paw=group(hand);
     orb(paw,milk,0,0,0,.106,.097,.093,20);
     orb(paw,pink,0,-.016,-.082,.052,.043,.017,14);
@@ -414,6 +408,17 @@
       const x=i*.057,y=.067-.019*abs(i);
       orb(paw,milk,x,y,0,.042,.048,.076,14);
       orb(paw,pink,x,y,-.067,.019,.025,.012,12);
+    }
+    // Toe creases and two markings on the back of each white paw are
+    // visible over the grips. The pads face outward when Kimi waves.
+    for(const sign of [-1,1]){
+      curve(paw,0xc7a993,[[sign*.029,.098,.025],[sign*.028,.087,.046],
+        [sign*.028,.077,.055],[sign*.026,.066,.064],[sign*.023,.055,.074]],.0025,7,6);
+    }
+    for(const [x,y,r] of [[.037,.017,.018],[.008,-.011,.0125],[-.011,.018,.009]]){
+      const z=.093*sqrt(1-(x/.106)**2-(y/.097)**2);
+      const patch=orb(paw,0xb89779,x*side,y,z,r,r*.7,.0045,14);
+      patch.rotation.set(-y*10,x*side*9,.54*side);
     }
     weld(paw);
     const cloth=enamel(spec.body);
@@ -427,12 +432,12 @@
       bone.position.copy(a).lerp(b,.5);
       bone.quaternion.setFromUnitVectors(yAxis,normal.copy(b).sub(a).normalize());
     }
-    return (wave,sway)=>{
-      target.set(mix(-.194,-.84+.067*sway,wave),
-        mix(.811,1.202+.067*sway,wave),mix(-.487,-.101,wave));
+    return (wave,sway,wrist,angle)=>{
+      target.set(mix(wrist.x,-.84+.067*sway,wave),
+        mix(wrist.y,1.202+.067*sway,wave),mix(wrist.z,-.101,wave));
       const length=aim.copy(target).sub(shoulder).length();
       aim.normalize();
-      pole.set(-1,-1,.25).addScaledVector(aim,-pole.dot(aim)).normalize();
+      pole.set(side,-1,.25).addScaledVector(aim,-pole.dot(aim)).normalize();
       const height=sqrt(Math.max(0,span**2-(length*.5)**2));
       mid.copy(shoulder).lerp(target,.5).addScaledVector(pole,height);
       joint(upper,shoulder,mid);
@@ -440,15 +445,17 @@
       elbow.position.copy(mid);
       cuff.quaternion.copy(lower.quaternion);cuff.position.copy(mid).lerp(target,.722);
       hand.position.copy(target);
-      hand.rotation.set(mix(-1.37,.035,wave),mix(-.5,.59,wave),wave*(.187-.411*sway));
-      hand.scale.setScalar(.95+.347*wave);
+      hand.rotation.set(mix(-.49,.035,wave),mix(.16*side,.59,wave),mix(angle+side*.121,.187-.411*sway,wave),'ZXY');
+      hand.scale.setScalar(.881+.416*wave);
     };
   }
   function createCar(specIndex=0,number='77',hi=true){
     const spec=liveries[specIndex];
     const root=group(), ground=group(root),jump=group(root),body=group(jump);
     coachwork(body,spec,number,hi);
-    const wavePaw=hi?wavingPaw(body,spec):null;
+    const wheelRig=hi?GP.steering(body,spec):null;
+    const left=hi?drivingPaw(body,spec,-1):null;
+    const right=hi?drivingPaw(body,spec,1):null;
     const {head,eyes}=makeDriver(body,spec,number,hi);
     const wheels=[];
     shadow(ground,0,.035,3.26,5.24);
@@ -468,7 +475,7 @@
       jump.rotation.set(pitch,0,twist);
       ground.scale.setScalar(1/(1+lift*.07));
       if(!hi){jump.rotation.z+=roll;return}
-      wavePaw(wave,sin(time*10.47));
+      wheelRig.pose(steer,left,right,wave,sin(time*10.47));
       body.rotation.z=roll;
       body.position.y=.004*sin(time*16);
       head.rotation.y=look;
@@ -481,7 +488,7 @@
         w.pivot.rotation.y=w.front?-steer*.291:0;
       }
     }
-    return {root,body:hi?body:jump,jump,head,wheels,pose};
+    return {root,body:hi?body:jump,jump,head,wheels,pose,wheelRig};
   }
   Object.assign(GP,{createCar,liveries,enamel,shadow});
 })();

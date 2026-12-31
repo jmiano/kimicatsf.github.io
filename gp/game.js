@@ -40,6 +40,7 @@
     return {
       ...GP.readRecords(p),family:GP.readFamily(p.family),sectors:GP.readSectors(p.sectors),best,unlocked,skin:unlocked.includes(p.skin)?p.skin:0,
       sound:bool(p.sound,true),music:bool(p.music,true),sfx:bool(p.sfx,true),
+      onboard:bool(p.onboard,false),mph:bool(p.mph,false),
       motion:bool(p.motion,matchMedia('(prefers-reduced-motion:reduce)').matches),
       quality:['high','low'].includes(p.quality)?p.quality:'auto'
     };
@@ -178,7 +179,7 @@
           if(this.running)document.activeElement?.blur();
         });
       }
-      for(const id of ['sfx','motion','music','quality']){
+      for(const id of ['sfx','motion','music','onboard','mph','quality']){
         el(id).addEventListener('change',()=>{
           const p=this.profile;
           p[id]=id==='quality'?el(id).value:el(id).checked;
@@ -302,11 +303,13 @@
     options(){
       const p=this.profile;
       this.hud.reduced=this.view.reduced=p.motion;
+      this.hud.onboard=this.view.onboard=p.onboard;
+      this.hud.mph=this.view.mph=p.mph;
       document.body.classList.toggle('reduced',p.motion);
       const isOn=p.sound&&(p.music||p.sfx);
       el('audio').innerHTML=icon(isOn?'sound':'muted');
       el('audio').setAttribute('aria-pressed',String(isOn));
-      for(const id of ['sfx','music','motion'])el(id).checked=p[id];
+      for(const id of ['sfx','music','motion','onboard','mph'])el(id).checked=p[id];
       el('quality').value=p.quality;
       this.sound.settings();
       this.view.setQuality(p.quality==='auto'?this.auto:p.quality==='high'?1:.615);
@@ -499,6 +502,10 @@
       el('lucky').setAttribute('aria-label',r.sevens+' of three lucky sevens');
       el('race-live').innerText=result+' in '+GP.timeText(r.time);
     }
+    changeView(){
+      this.profile.onboard=!this.profile.onboard;
+      this.options();this.save();this.dirty=true;
+    }
     onKey(e){
       if(e.altKey||e.ctrlKey||e.metaKey||this.lost)return;
       const code=e.code;
@@ -520,6 +527,7 @@
           if(!e.repeat)this.pause();
           return;
         }
+        if(code==='KeyC'&&!e.repeat){this.changeView();return}
         if(code==='KeyM'&&!e.repeat){el('audio').click();return}
         if(!actions[code])return;
         e.preventDefault();
@@ -575,6 +583,7 @@
       if(!this.busy&&!this.popup){
         if(this.running){
           if(pressed(9))this.pause();
+          if(pressed(2))this.changeView();
           if(pressed(0)&&this.phase==='race')this.pounce=true;
           this.padBrake=keys[6]||keys[1];this.padLook=keys[3];
           const x=pad.axes[0]||0;

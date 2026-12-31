@@ -241,6 +241,18 @@
 .switches input:checked { background:var(--iris) }
 .switches input::before { content:"";display:block;width:1.22em;height:1.22em;border-radius:50%;background:var(--sable);transition:transform .16s ease-in-out }
 .switches input:checked::before { transform:translateX(1.21em) }
+/* Keep resume, restart and the display options together on a phone held sideways. */
+@media (max-height:680px) and (min-width:528px) {
+  .gp #options { width:min(92vw,666px);font-size:clamp(15px,3.45dvh,17px);padding:18px 25px 24px }
+  #options .switches { display:grid;grid-template-columns:1fr 1fr;gap:0 1.75em;margin:1em 0 .84em }
+  #options .switches label { min-height:clamp(43px,12dvh,54px) }
+  #options :is(#break-menu,#home-settings) { display:flex;align-items:center;gap:1em }
+  #options :is(.action,.plain,.more) { margin:0;flex:1;min-height:44px }
+  #options .action { font-size:1.16em }
+  #options .more { flex:1.65;font-size:.78em }
+  #options .more button { font-size:1.28em;padding:.5em }
+  #options .round { top:12px }
+}
 #driving,#touch,#touch button { touch-action:none;-webkit-touch-callout:none }
 #touch {
   --control:clamp(55px,12.5vmin,89px);

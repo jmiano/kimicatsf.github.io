@@ -294,8 +294,10 @@
       c.save();c.translate(x,y);c.scale(size/344,size/344);
       this.map.draw(c,r);c.restore();
     }
-    instruments(c,r){
+    instruments(c,r,lookBack){
       const w=this.width,h=this.height,touch=this.touch,s=this.scale;
+      const inside=this.onboard&&!lookBack;
+      if(inside&&touch)return;
       const compact=touch&&w<680;
       const u=compact?clamp((w-180)/214,.65,.78):s;
       let x=w-this.sides-123*u;
@@ -311,13 +313,14 @@
       const twist=r.p.air>.39&&r.p.flight>1&&!r.p.spinning;
       const boost=r.p.boost>0,available=twist||r.charges>=1&&r.cool===0&&r.p.air<=.18;
       const tint=boost?speedColor:milk;
-      const speed=round(r.p.v*3.6);
+      if(!inside){
+      const speed=GP.speedText(r.p.v,this.mph);
       if(!touch){
         label(c,speed,49,-36,67,tint,'right',1000,.147,7);
-        label(c,'KM/H',89,-24,20,white,'center',950,.08,4);
+        label(c,this.mph?'MPH':'KM/H',89,-24,20,white,'center',950,.08,4);
       }else{
         label(c,speed,24,-14,43,tint,'right',1000,.147,6);
-        label(c,'KM/H',31,-9,17,white,'left',900,.1,4);
+        label(c,this.mph?'MPH':'KM/H',31,-9,17,white,'left',900,.1,4);
       }
       const width=touch?(compact?173:216):239;
       c.save();c.transform(1,0,-.136,1,-width/2,touch?12:6);
@@ -332,6 +335,7 @@
         }
       }
       c.restore();
+      }
       if(!touch){
         const color=available?white:'#ffe4b2';
         if(available){
@@ -377,6 +381,13 @@
     message(c,r,lights,lookBack){
       const t=r.time,w=this.width,h=this.height;
       if(lights>=0){
+        if(this.onboard){
+          const s=min(this.scale,w/395);
+          c.save();c.translate(w/2,this.portrait?h*.186:h*.135);c.scale(s,s);
+          rect(c,-121,-28,242,56,15,black,milk,2.2);
+          for(let i=0;i<5;i++)dot(c,(i-2)*47,0,18,i<lights?'#ff4a36':'#5d3c32','#17101c',2);
+          c.restore();
+        }
         const how=this.pad?'Stick to steer   ·   A to pounce':this.touch?'Hold arrows to steer   ·   Tap bolt to pounce':'←  →   Steer       SPACE   Pounce';
         const launch=this.pad?'Press A':this.touch?'Tap the bolt':'Press Space';
         const instruction=lights>=4?launch+' at lights out for a boost':how;
@@ -433,7 +444,7 @@
       if(!this.reduced&&this.burst>.015)this.velocity(c,r.time,this.burst);
       this.rank(c,r);
       this.location(c,r);
-      this.instruments(c,r);
+      this.instruments(c,r,lookBack);
       this.message(c,r,lights,lookBack);
     }
   }

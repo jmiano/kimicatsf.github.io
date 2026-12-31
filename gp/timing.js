@@ -63,7 +63,7 @@
     const stats=el('stats');
     stats.replaceChildren();
     for(const [name,value] of [
-      ['Top speed',Math.round(race.topSpeed*3.6)+' km/h'],
+      ['Top speed',GP.speedText(race.topSpeed,profile.mph)+(profile.mph?' mph':' km/h')],
       ['Air time',race.airtime.toFixed(2)+' s'],
       ['Cat twists',race.flips],['Drift boosts',race.drifts],
       ['Best combo',race.bestStreak+' fish']

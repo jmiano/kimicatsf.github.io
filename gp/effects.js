@@ -83,7 +83,7 @@
         if(a.life<=0)continue;
         a.pos.addScaledVector(a.velocity,dt);
         a.velocity.y-=dt*a.gravity;
-        const r=a.size*min(1,2.85*a.life/a.total);
+        const r=a.size*min(1,2.85*a.life/a.total,clamp((camera.position.distanceToSquared(a.pos)-.86)*.213));
         helper.position.copy(a.pos);helper.quaternion.copy(camera.quaternion);
         if(a.spin){
           helper.rotateZ(a.spin*a.life);

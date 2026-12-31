@@ -83,9 +83,34 @@
     b.box(0x915a42,2.94,high+2,-2.339,1.04,3.879,1.362);
     b.box(0x6d5145,2.94,high+3.826,-2.339,1.27,.402,1.535);
   }
+  // Distant Victorians keep the exact roofline, bay window and color blocking.
+  function farVictorian(b,id){
+    const [wall,frame]=paints[id];
+    const high=11.9+(id%3)*.382;
+    const roof=[0x57424a,0x435265,0x756050][id%3];
+    b.box(wall,0,high*.5-1,0,10.41,high+2,11.38);
+    b.box(wall,0,high+.73,0,5.54,2.45,11.6);
+    b.box(trim,0,high-.336,.293,11.18,.42,12.39);
+    for(const s of [-1,1]){
+      b.box(roof,s*2.67,high+2.078,0,7.188,.416,12.813,0,0,-s*.676);
+      b.box(trim,s*2.67,high+2.011,6.411,7.575,.364,.293,0,0,-s*.676);
+    }
+    const x=id%2?1.72:-1.72;
+    b.box(wall,x,6.46,6.04,5.39,10.1,1.54);
+    for(const y of [3.88,8.691]){
+      b.box(frame,x,y,6.89,4.98,3.33,.12);
+      b.box(glass,x,y,6.99,4.46,2.73,.12);
+      for(const s of [-1,1])b.box(trim,x+s*.758,y,7.07,.145,3.07,.07);
+      b.box(trim,x,y-1.714,6.442,5.885,.395,1.8);
+      b.box(y<5?wood:glass,-1.8*x,y,5.84,2.14,3.1,.368);
+    }
+    b.box(frame,0,high+1.57,6.016,1.18,1.18,.15,0,0,.785);
+    b.box(0x915a42,2.94,high+2,-2.339,1.04,3.879,1.362);
+  }
   function homes(parent,track){
     const rand=random(3977);
-    const street=paints.map((_,id)=>new Scatter(parent,b=>victorian(b,id),GP.cityMat,true,true,270));
+    const street=paints.map((_,id)=>new Scatter(parent,b=>victorian(b,id),GP.cityMat,true,true,96)
+      .simplify(98,b=>farVictorian(b,id)));
     for(const s of [-1,1]){
       for(const [lo,hi] of [[858,1170],[1605,1955],[2970,3163]]){
         let d=lo,i=s>0?0:4;
@@ -155,15 +180,16 @@
       for(let j=0;j<4;j++)b.box(0x806242,0,.081,-1.107+j*.75,2.671,.133,.223);
     }
     b.send(parent);
-    const cars=[];
+    const cars=parent.userData.cableCars=[];
     for(const d of [1649,1871]){
       const car=cableCar();parent.add(car);track.place(car,d,-14.25,.151);
+      car.traverse(o=>{o.moving=true});
       cars.push({car,d});
     }
     return clock=>{
-      for(const {car,d} of cars){
-        const travel=(clock*9.1+d-1579)%372;
-        track.place(car,1950-travel,-14.25,.148);
+      for(const entry of cars){
+        entry.at=1950-(clock*9.1+entry.d-1579)%372;
+        track.place(entry.car,entry.at,-14.25,.148);
       }
     };
   }
@@ -314,7 +340,23 @@
   }
   function china(parent,track){
     const rand=random(1134),street=new Batch(),lamps=new Batch(),signs=new Batch();
-    const houses=Array.from({length:6},(_,i)=>new Scatter(parent,b=>shopfront(b,i)));
+    const houses=Array.from({length:6},(_,i)=>new Scatter(parent,b=>shopfront(b,i),GP.cityMat,true,true,81)
+      .simplify(96,b=>{
+        const height=12.3+(i%3)*4.77;
+        const wall=[0xf5bd83,0xf29570,0xffdaa1,0xc47754,0xa2b790,0xf1ab75][i];
+        const paint=i%2?red:tea;
+        b.box(wall,0,height*.5,0,12.37,height,10.73);
+        b.box(deep,0,2.41,5.54,11.97,4.55,.45);
+        b.box(paint,0,4.459,6.402,12.1,.215,1.93,.432);
+        for(let j=0;j<=i%3;j++){
+          const y=8.1+j*4.77;
+          b.box(tea,0,y-.368,6.252,12.35,.342,1.917);
+          b.box(paint,0,y+.447,7.071,12.385,1.16,.225);
+          for(let x=-2;x<3;x++)b.box(0x7b8989,x*2.296,y+1.16,5.576,1.76,2.46,.271);
+        }
+        b.box(tea,0,height+.46,1.24,13.3,1.45,11.2);
+        for(const s of [-1,1])b.box(jade,s*5.29,height+1,1.22,3.5,1.21,11,0,0,s*.27);
+      }));
     // Local businesses imagined for Kimi's neighbourhood.
     const legends=['QUAIL TO GO','SIX FRECKLES','TUNA CLUB','LUCKY • 777','DA BIRD','SUNNY’S BUNS',
       'FETCH 24H','KIKI DEE TEA','OSCAR’S FISH','SILL CAFÉ','CATNIP','PAW & CO.'];
@@ -379,7 +421,7 @@
       b.cylinder(0xff8e39,0,0,0,.512,.109,.512,12);
       for(const s of [-1,1])b.cylinder(0xffbf50,0,s*.515,0,.26,.14,.261,10);
       b.cylinder(0xf7bc50,0,-.742,0,.082,.442,.06,7);
-    },GP.simpleMat,false,false);
+    },GP.simpleMat,false,false,70).simplify(76,b=>b.oval(0xff5922,0,0,0,.58,.78,.58));
     for(let d=1977;d<2316;d+=22.1){
       street.on(track,d);lamps.on(track,d);
       for(const s of [-1,1]){

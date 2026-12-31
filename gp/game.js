@@ -65,7 +65,7 @@
       this.hud=new GP.HUD(el('hud'),this.course);
       this.clock=0;this.limit=0;this.phase='loading';this.mode=0;
       this.pointers=new Map();this.keys=new Set();this.pad=[];
-      this.angle=this.pet=this.pets=this.petCount=0;
+      this.angle=this.pet=this.petCount=0;
       this.lastDraw=-1;this.dirty=true;
       this.paint=this.profile.skin;
       this.auto=1;this.samples=[];
@@ -212,7 +212,8 @@
       el('go').addEventListener('pointerenter',()=>this.primeMusic());
     }
     primeMusic(){
-      if(this.profile.music&&this.profile.sound)this.sound.prime('track');
+      if(this.profile.music&&this.profile.sound)this.sound.prime(this.mode===1?'gold':'track');
+      if(this.profile.sfx&&this.profile.sound)this.sound.prime('pit');
     }
     petKimi(){
       const phrases=['Purrr…','Mrrp!','Prrrp!','Meow!','One more…','Six freckles!'];
@@ -358,7 +359,7 @@
       this.samples.length=0;
       this.view.reset(r);
       this.hud.reset(this.mode,this.touch,this.profile.best[this.mode]);
-      this.sound.start();
+      this.sound.start(this.mode);
       el('race-live').innerText=r.event.title+'. Get ready.';
       this.lastTime=null;
       if(document.hidden)this.pause();
@@ -546,8 +547,10 @@
       }
       this.view.renderRace(race,this.clock,dt,this.lights,this.after,race.queue,this.lookBack);
       this.hud.render(race,dt,this.lights,this.after,race.queue,this.lookBack);
-      this.sound.drive(race,this.lights,this.after);
-      el('touch').querySelector('[data-control="pounce"]').classList.toggle('empty',race.charges<1||race.cool>0);
+      this.sound.drive(race,this.lights,this.after,this.view.buildings.cable.userData.cableCars);
+      if(this.after>5.2&&this.sound.started)this.sound.stop(.91);
+      const twist=race.p.air>.39&&race.p.flight>1&&!race.p.spinning;
+      $('#touch [data-control="pounce"]').classList.toggle('empty',!twist&&(race.charges<1||race.cool>0));
       race.queue.length=0;
       if(this.phase==='post'&&this.after>1.99){
         this.phaseTo('results');

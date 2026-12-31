@@ -47,7 +47,7 @@
       const landscape=[
         ['hills',1000],['markers',200],['bridge',690],['terrain',390],['foliage',220],
         ['tunnel',375],['homes',282],['cable',241],['downtown',662],['china',325],
-        ['harbor',421],['circus',535],['boats',492],['crowds',161],['birds',543]
+        ['harbor',343],['circus',535],['boats',492],['crowds',161],['birds',543]
       ];
       this.buildings={};
       for(const [name,depth] of landscape){
@@ -78,16 +78,16 @@
     limitVisibility(root,distance,name){
       root.updateWorldMatrix(true,true);
       root.traverse(o=>{
-        if(!o.isMesh||!o.frustumCulled)return;
+        if(!o.isMesh||!o.frustumCulled||o.moving)return;
         const geo=o.isInstancedMesh?o:o.geometry;
         if(!geo.boundingSphere)geo.computeBoundingSphere();
         const s=geo.boundingSphere.clone().applyMatrix4(o.matrixWorld);
-        this.cells.push({o,center:s.center,r:s.radius,distance,name});
+        this.cells.push({o,center:s.center,r:s.radius,distance,name,casts:o.castShadow});
       });
     }
     setSkin(index){
       if(this.skin===index)return;
-      if(this.driver)this.driver.root.removeFromParent();
+      if(this.driver){this.driver.root.removeFromParent();this.driver.light?.root.removeFromParent()}
       this.skin=index;
       if(!this.garage.has(index)){
         const car=GP.createCar(index,'77');
@@ -128,7 +128,7 @@
         }
       }
       this.twitch=this.jumpKick=this.yawOffset=this.spin=0;
-      this.level=0;
+      this.level=this.arrival=0;
     }
     draw(clock,pos,dir,hero){
       const camera=this.camera;
@@ -137,10 +137,16 @@
       this.scene.fog.near=hero?150:31;
       this.scene.fog.far=hero?695:low?348:535;
       for(const update of this.updates)update(clock);
-      for(const {o,center,r,distance,name} of this.cells){
+      for(const {o,center,r,distance,casts} of this.cells){
         const maxD=hero?distance:low&&distance<610?distance*.74:distance;
         const delta=center.distanceToSquared(camera.position);
         o.visible=delta<(maxD+r)*(maxD+r);
+        if(!o.visible)continue;
+        if(casts)o.castShadow=delta<(r+86)*(r+86);
+        if(o.detail){
+          const cutoff=o.detail.at*(low?.58:1)+r*.68;
+          o.geometry=delta<cutoff*cutoff?o.detail.near:o.detail.far;
+        }
       }
       camera.updateProjectionMatrix();
       this.renderer.render(this.scene,camera);
@@ -156,6 +162,8 @@
       if(this.player.parent!==root)root.add(this.player);
       this.player.position.set(0,0,0);
       this.player.rotation.set(0,2.26+sin(t*.27)*.063+angle,0);
+      this.driver.root.visible=true;
+      if(this.driver.light)this.driver.light.root.visible=false;
       this.driver.root.rotation.set(0,0,0);
       const blink=max(0,1-abs(((clock+.4)%4.36)-2.19)*13);
       this.driver.pose(t,.19,.148+sin(t*.72)*.14,.492+.127*sin(t*.729),pet*.125,0,.014*sin(t*.43),max(blink,pet));
@@ -179,7 +187,18 @@
       this.draw(t,root.position,V(0,0,-1),true);
     }
     renderRace(race,clock,dt,lights,after,tokens,lookBack=false){
-      const {player,driver,track,camera}=this;
+      const {player,track,camera}=this;
+      const light=this.factor<.79&&!race.done;
+      if(light&&!this.driver.light){
+        const chassis=this.driver.light=GP.createCar(this.skin,'77',false);
+        chassis.jets=GP.jets(chassis.jump);
+      }
+      this.driver.root.visible=!light;
+      if(this.driver.light){
+        if(light&&this.driver.light.root.parent!==player)player.add(this.driver.light.root);
+        this.driver.light.root.visible=light;
+      }
+      const driver=light?this.driver.light:this.driver;
       const p=race.p,rev=race.reverse,t=this.reduced?0:clock;
       if(player.parent!==this.scene)this.scene.add(player);
       this.entrants.visible=true;this.vista.visible=false;
@@ -201,7 +220,9 @@
       const lift=p.lift*clamp(1-after*3.4);
       const yaw=p.yaw*(1-finishStep);
       driver.root.rotation.y=yaw;
-      driver.pose(t,p.spin+coast,turn,-turn*.245+finishStep*.223,lift,p.pitch*(1-finishStep),p.roll,0);
+      const twist=this.reduced?0:(p.twist||0);
+      const blink=race.done&&after>2&&!this.reduced?max(0,1-abs(((after-2)%3.36)-1.88)*14):0;
+      driver.pose(t,p.spin+coast,turn,-turn*.245+finishStep*.364,lift,p.pitch*(1-finishStep),p.roll,blink,twist);
       driver.jets(clock,race.done?0:this.level);
       for(let i=0;i<this.rivals.length;i++){
         const r=race.rivals[i],other=this.rivals[i];
@@ -209,7 +230,8 @@
         if(!r)continue;
         const gap=r.d-p.d;
         if(gap>234||gap< -64)continue;
-        const close=Math.abs(gap)<(this.factor<.76?24:51);
+        if(!race.done&&!lookBack&&gap< -2.25&&r.lift-p.lift>1.1&&abs(p.x-r.x)<2.04)continue;
+        const close=Math.abs(gap)<(this.factor<.79?34:61);
         const o=close?other.root:other.low;
         o.visible=true;
         track.place(o,r.d+coast,r.x,.023+(close?0:r.lift),rev);
@@ -228,20 +250,22 @@
       }
       this.items.update(race,t,dt);
       const aspect=camera.aspect,portrait=aspect<1;
-      const intro=lights>=0?1:1-ease(clamp(race.time/.711));
+      if(lights>=0)this.arrival+=dt;
+      const intro=lights>=0?1:1-ease(clamp(race.time/.994));
+      const push=this.reduced?0:1-ease(clamp(this.arrival/3.29));
       const speed=clamp(p.v/54);
       const standard=portrait?min(83,58+(1-aspect)*32):max(47,54-(aspect-1.785)*6);
       const fov=standard+(this.reduced?3:4.03*speed+4.187*k);
       const rear=lookBack?-1:1;
-      const range=(portrait?8.341:6.928)+intro*2.144;
+      const range=(portrait?8.341:6.928)+intro*(portrait?4.29+1.5*push:5.19+2.37*push);
       const follow=portrait?.978:.922;
       const turnView=track.frame(d+6*rear,rev).dir;
       const dir=q.dir.clone().lerp(turnView,.385).normalize();
       const side=V(-dir.z,0,dir.x).normalize();
-      const eyeHeight=(portrait?4.77:3.621)+intro*.63+lift*.548;
+      const eyeHeight=(portrait?4.77:3.621)+intro*(1.014+push*.713)+lift*.548;
       const focus=lensTarget(aspect);
       const look=player.position.clone().addScaledVector(dir,7.76*rear).addScaledVector(side,-p.x*(1-follow));
-      look.y+=focus+intro*1.224+lift*.739;
+      look.y+=focus+intro*(1.514+push*.64)+lift*.739;
       camera.position.copy(player.position).addScaledVector(dir,-range*rear);
       camera.position.y+=eyeHeight;
       camera.position.addScaledVector(side,-p.x*(1-follow)*.761);
@@ -252,10 +276,10 @@
       if(race.done&&!this.reduced){
         const swing=ease(clamp((after-.44)/1.41));
         const theta=swing*2.65;
-        camera.position.copy(player.position).addScaledVector(dir,-mix(range,5.156,swing)*cos(theta));
-        camera.position.addScaledVector(side,-sin(theta)*min(4.24,7.872-abs(player.position.clone().sub(q.pos).dot(side))));
-        camera.position.y+=mix(eyeHeight,1.87,swing);
-        look.lerp(player.position.clone().add(V(0,1.04,0)),swing);
+        camera.position.copy(player.position).addScaledVector(dir,-mix(range,5.82,swing)*cos(theta));
+        camera.position.addScaledVector(side,-sin(theta)*min(4.99,7.872-abs(p.x*(1-finishStep*.59))));
+        camera.position.y+=mix(eyeHeight,2.17,swing);
+        look.lerp(player.position.clone().add(V(0,.93,0)),swing);
       }
       camera.up.copy(up).lerp(q.up,this.reduced?0:.223);
       camera.lookAt(look);
@@ -263,7 +287,7 @@
       const reveal=ease(clamp((after-1.36)/.64));
       if(reveal>0)camera.setViewOffset(this.width,this.height,
         portrait?0:-this.width*.185*reveal,portrait?this.height*.214*reveal:0,this.width,this.height);
-      const finishFov=portrait?2*atan(max(5.35,7.5*aspect)/(2*aspect*5.6))/rad:max(36,48-(aspect-1.5)*13);
+      const finishFov=portrait?2*atan(max(5.38,8.64*aspect)/(2*aspect*5.6))/rad:max(36,48-(aspect-1.5)*13);
       camera.fov=mix(fov,finishFov,ease(finishStep));
       this.fx.update(race,camera,clock,dt,tokens,this.reduced);
       this.draw(t,player.position,q.dir,false);

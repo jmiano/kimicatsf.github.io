@@ -175,7 +175,7 @@
           if(evt.type==='fish')fan(q,'reward',11,1.032+p.lift);
           if(evt.type==='seven')fan(q,'reward',42,1.523+p.lift);
           if(evt.type==='yarn'||evt.type==='swat')fan(q,'yarn',33,.26);
-          if(['pad','ramp','pounce','pass','tow'].includes(evt.type))fan(q,'pounce',18,.42);
+          if(['pad','ramp','pounce','pass','tow','launch','twist','fourpaw'].includes(evt.type))fan(q,'pounce',18,.42);
           if(evt.type==='land')fan(q,'reward',17,.056);
           if(evt.type==='finish'){confetti=1.9;lastBurst=0}
         }
@@ -184,6 +184,7 @@
           const s=i===0?-1:1;
           const wheel=q.pos.clone().addScaledVector(q.right,s*.895).addScaledVector(q.dir,-1.24);
           wheel.addScaledVector(q.up,.056);
+          const hot=race.slideLevel>=2;
           const skid=(race.sliding || p.wall>.58)&&!p.air && !race.done;
           skids[i].update(wheel,q.right,skid?.182:0,clock);
           const wake=q.pos.clone().addScaledVector(q.right,s*.68).addScaledVector(q.up,.639+p.lift-p.pitch*1.49).addScaledVector(q.dir,-1.339);
@@ -192,8 +193,8 @@
             if(skid){
               for(let n=0;n<3;n++){
                 const speed=V(seed()*3-1.6,1.77+seed()*3.31,seed()*3.11).addScaledVector(q.right,s*seed()*5);
-                star.spawn(wheel,speed,.149+seed()*.153,n%2?0xffffab:0xff8e23,.18+seed()*.23,12,4,1.51);
-                flash.spawn(wheel,speed,.352,0xff990e,.122,7);
+                star.spawn(wheel,speed,.149+seed()*.153,n%2?0xffffab:hot?mint:0xff8e23,.18+seed()*.23,12,4,1.51);
+                flash.spawn(wheel,speed,hot?.414:.352,hot?mint:0xff990e,.122,7);
               }
             }
             if(level>.3 || race.draft>.25){

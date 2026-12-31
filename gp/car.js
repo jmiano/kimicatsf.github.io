@@ -140,16 +140,16 @@
     for(const s of [-1,1])ears(shell,coat,s,hi);
     // Open visor, muzzle and the two cheek marks of a snow Bengal.
     orb(shell,0x342521,0,-.046,-.112,.533,.418,.421,hi?44:20);
-    orb(shell,coat,0,-.041,-.18,.512,.405,.422,hi?72:18);
+    orb(shell,coat,0,-.041,-.18,.512,.405,.422,hi?52:16);
     const ink=finish(0x301e18,9);
     ink.specular.setHex(0x1c1414);
     for(const s of [-1,1]){
       const eye=group(head,s*.217,.018,-.545);
       eye.rotation.y=-s*.32;
       eyes.push(eye);
-      orb(eye,ink,0,0,0,.137,.147,.072,hi?32:16);
-      orb(eye,number==='77'?0x74c4ab:spec.trim,0,.002,-.016,.124,.132,.070,hi?32:16);
-      orb(eye,ink,0,.015,-.042,.103,.106,.062,hi?32:16);
+      orb(eye,ink,0,0,0,.137,.147,.072,hi?28:9);
+      orb(eye,number==='77'?0x74c4ab:spec.trim,0,.002,-.016,.124,.132,.070,hi?28:9);
+      orb(eye,ink,0,.015,-.042,.103,.106,.062,hi?28:9);
       orb(eye,lit(0xfff9e9),.037,.061,-.099,.036,.036,.011,12);
       orb(eye,lit(0xfffdf9),-.041,-.02,-.101,.014,.014,.007,10);
       if(hi){
@@ -185,8 +185,10 @@
       curve(shell,enamel(spec.body),rim,.031,36);
       curve(shell,enamel(spec.trim),rim.map(q=>q.clone().add(V(0,.03,0))),.012,36);
     }else orb(shell,0xf2878b,0,-.158,-.598,.06,.038,.03,10);
-    weld(shell);
-    for(const eye of eyes)weld(eye);
+    if(hi){
+      weld(shell);
+      for(const eye of eyes)weld(eye);
+    }
     return {head,eyes};
   }
 
@@ -200,12 +202,13 @@
     // A round shoulder transitions into a broad slick contact patch.
     const profile=[[-.51,.63],[-.53,.78],[-.51,.91],[-.46,.98],[-.38,.996],[0,1],
       [.38,.996],[.46,.98],[.51,.91],[.53,.78],[.51,.63],[.47,.58],[-.47,.58],[-.51,.63]];
-    const geo=grid(hi?44:18,profile.length-1,(u,v,i,j)=>{
+    const geo=grid(hi?36:14,profile.length-1,(u,v,i,j)=>{
       const [a,r]=profile[j];
       return V(a*width,r*radius*cos(TAU*u),r*radius*sin(TAU*u));
     });
     mesh(rubber,geo,tire);
     for(const side of [-1,1]){
+      if(!hi&&side!==s)continue;
       const x=side*width*.527;
       ring(rubber,side===s?spec.trim:alloy,x,0,0,radius*.833,.008,hi?44:20).rotation.y=PI/2;
       cyl(rubber,alloy,side*width*.39,0,0,radius*.624,width*.16,radius*.624,hi?36:16).rotation.z=PI/2;
@@ -221,7 +224,7 @@
       box(rubber,enamel(0xe38137),x*.91,0,radius*.41,.056,.16,.063,.014);
       for(let i=0;i<8;i++){
         const a=i*TAU/8;
-        const spoke=box(rim,enamel(0xb9b1a6),x,.131*cos(a),.131*sin(a),.038,.202,.032,.009);
+        const spoke=box(rim,enamel(0xb9b1a6),x,.131*cos(a),.131*sin(a),.038,.202,.032);
         spoke.rotation.x=a+.15;
       }
       for(let i=0;i<3;i++){
@@ -235,11 +238,12 @@
     } else {
       cyl(rubber,spec.trim,s*width*.48,0,0,.135,.05,.135,12).rotation.z=PI/2;
     }
-    weld(rim);weld(rubber);
+    if(hi){weld(rim);weld(rubber)}
     return {pivot,rim,front,radius};
   }
 
   function coachwork(p,spec,number,hi){
+    const box=hi?GP.box:(parent,mat,x,y,z,w,h,d)=>GP.box(parent,mat,x,y,z,w,h,d);
     const main=enamel(spec.body), light=enamel(spec.nose), accent=enamel(spec.trim);
     const body=group(p);
     const rearInk=spec.body===0xf8f1df?'#32241b':'#fff6e5';
@@ -353,7 +357,29 @@
       box(body,dark,0,.807,-.508,.312,.094,.056,.019);
       for(const n of [-1,0,1])orb(body,n===0?accent:light,n*.054,.813,-.54,.012,.012,.006,8);
     }
-    weld(body);
+    if(hi)weld(body);
+  }
+
+  // A single low-cost shadow for the open wheels, cockpit and wings. Small hardware
+  // stays out of the shadow pass. The full detail model still receives contact light.
+  let shadowShell;
+  function addCaster(jump){
+    if(!shadowShell){
+      const b=new GP.Batch();
+      b.box(0,0,.34,.05,1.455,.44,2.68);
+      b.box(0,0,.32,-1.34,.46,.28,1.21);
+      b.box(0,0,.231,-1.754,2.05,.26,.442);
+      b.box(0,0,.976,1.52,1.79,.338,.32);
+      b.oval(0,0,1.19,.031,.551,.567,.568,true);
+      for(const s of [-1,1]){
+        for(const z of [-1.079,1.12])b.cylinder(0,s*.886,.402,z,.406,.396,.406,10,0,0,PI/2);
+        b.cylinder(0,s*.412,1.73,.076,.206,.415,.051,6);
+      }
+      shadowShell=new T.Mesh(b.build(),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));
+      shadowShell.castShadow=true;
+    }
+    jump.traverse(o=>{if(o.isMesh)o.castShadow=false});
+    jump.add(shadowShell.clone());
   }
   function createCar(specIndex=0,number='77',hi=true){
     const spec=liveries[specIndex];
@@ -370,10 +396,14 @@
       }
     }
     weld(ground);
-    function pose(time,spin=0,steer=0,look=0,lift=0,pitch=0,roll=0,blink=0){
-      jump.position.y=lift;
-      jump.rotation.x=pitch;
+    if(!hi)weld(jump);
+    addCaster(jump);
+    function pose(time,spin=0,steer=0,look=0,lift=0,pitch=0,roll=0,blink=0,twist=0){
+      // The twist pivots around the cockpit; the contact patch stays over the lane.
+      jump.position.set(.78*sin(twist),lift+.78*(1-cos(twist)),0);
+      jump.rotation.set(pitch,0,twist);
       ground.scale.setScalar(1/(1+lift*.07));
+      if(!hi){jump.rotation.z+=roll;return}
       body.rotation.z=roll;
       body.position.y=.004*sin(time*16);
       head.rotation.y=look;
@@ -386,7 +416,7 @@
         w.pivot.rotation.y=w.front?-steer*.291:0;
       }
     }
-    return {root,body,jump,head,wheels,pose};
+    return {root,body:hi?body:jump,jump,head,wheels,pose};
   }
   Object.assign(GP,{createCar,liveries,enamel,shadow});
 })();

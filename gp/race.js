@@ -85,8 +85,9 @@
       this.rank=1+this.rivals.length;
       this.charges=1;this.sevens=0;this.fish=0;
       this.draft=0;this.slide=0;this.sliding=false;
-      this.pounces=0;this.drifts=0;this.biggestLeap=0;this.airtime=0;this.passes=0;
-      this.cool=0;this.streak=0;this.bestStreak=0;this.harvest=0;
+      this.pounces=0;this.drifts=0;this.flips=0;this.biggestLeap=0;this.airtime=0;this.passes=0;
+      this.cool=0;this.slideLevel=0;
+      this.perfect=false;this.streak=0;this.bestStreak=0;this.harvest=0;
       this.zone=zone(this.forward(0));this.queue=[];this.tape=[0,0,0,0,0];
       this.ghost=ghost;this.split=0;this.topSpeed=0;
     }
@@ -113,6 +114,7 @@
     }
     launch(car,duration,height){
       car.air=car.flight=duration;car.height=height;
+      car.twist=0;car.spinning=false;
     }
     leap(car,dt){
       if(car.air<=0)return;
@@ -122,15 +124,36 @@
       car.pitch=sin((1-t)*Math.PI*2-Math.PI)*.105;
       if(car===this.p){
         this.airtime+=dt;
-        if(!car.air){
+        if(car.spinning){
+          const u=clamp((car.spinStart-car.air)/(car.spinStart-.065));
+          car.twist=car.spinSide*GP.TAU*GP.ease(u);
+        }
+        if(car.air<1e-6){
+          car.air=car.lift=car.pitch=car.twist=0;
           this.biggestLeap=max(this.biggestLeap,car.flight);
           this.emit('land',car.height);
+          if(car.spinning){
+            this.flips++;this.refill(.37);
+            car.v+=min(6,car.v*.21);car.boost=max(car.boost,1.31);
+            car.spinning=false;this.emit('fourpaw',this.flips);
+          }
         }
       }
     }
     pounce(){
       const p=this.p;
-      if(this.done||p.air>.18||this.cool>0)return;
+      if(this.done)return;
+      if(p.air>.39&&p.flight>1&&!p.spinning){
+        // A ramp trick is free. Latest take-off still leaves time to land on four paws.
+        p.spinning=true;p.spinStart=p.air;p.spinSide=p.steer<0?1:-1;
+        this.emit('twist');return;
+      }
+      if(p.air>.18||this.cool>0)return;
+      if(this.time<.285&&!this.perfect){
+        this.perfect=true;
+        p.v+=6.3;p.boost=1.69;this.cool=.97;
+        this.emit('launch');return;
+      }
       if(this.charges<1){this.emit('empty');return}
       this.charges-=1;this.cool=1.37;this.pounces++;
       p.boost=max(p.boost,1.34);p.v+=min(7,p.v*.24);
@@ -140,6 +163,7 @@
     refill(howMuch){
       const old=this.charges;
       this.charges=min(2,this.charges+howMuch);
+      if(abs(this.charges-Math.round(this.charges))<1e-7)this.charges=Math.round(this.charges);
       if(Math.floor(old)<Math.floor(this.charges))this.emit('ready');
     }
     collect(dt){
@@ -163,7 +187,7 @@
               this.fish++;this.streak++;
               this.bestStreak=max(this.bestStreak,this.streak);
               this.harvest=2.75;
-              this.refill(.103);
+              this.refill(.1);
               p.v=min(75,p.v+1.3);
               this.emit('fish',this.streak);
             }
@@ -201,14 +225,18 @@
       const turn=this.bend(p.d);
       p.bend=damp(p.bend,turn,10,dt);
       const accel=p.boost>0;
+      // Squeeze the brake while turning for a tighter slide. Straight-line braking
+      // remains available, including for drivers setting up a late apex.
+      const handbrake=control.brake&&abs(p.steer)>.23&&!p.air;
+      const braking=control.brake&&!handbrake;
       const pace=this.limit(p,(this.reverse?56:52)+(accel?17:0));
       const edge=clamp((abs(p.x)-6.24)/1.11);
-      const target=(control.brake?min(pace,23):pace)*(1-.34*edge);
-      const gain=p.v<target?(p.v<17?21:accel?28:11.8):(control.brake?33:19);
+      const target=(braking?min(pace,17):handbrake?pace*.89:pace)*(1-.34*edge);
+      const gain=p.v<target?(p.v<17?21:accel?28:11.8):(braking?36:19);
       p.v+=clamp(target-p.v,-gain*dt,gain*dt);
       const pull=clamp(p.bend*p.v*p.v*.154,-6.2,6.2);
       const authority=clamp(p.v/16,.08,1)*(p.air?.75:1);
-      const side=p.steer*(11.6+p.v*.021)-pull;
+      const side=p.steer*(11.6+p.v*.021)*(handbrake?1.095:1)-pull;
       p.vx=damp(p.vx,side*authority,p.air?4.9:8.9,dt);
       p.x+=p.vx*dt;
       if(abs(p.x)>EDGE){
@@ -219,20 +247,23 @@
           this.streak=0;this.slide=0;this.emit('rail',sign(p.x));
         }
       }
-      const sliding=abs(p.steer)>.46 && p.bend*p.steer>.0016 && p.wall<=0 && !p.air && p.v>16;
-      if(sliding){
-        this.slide+=dt;
-        if(this.slide>=.335&&!this.sliding){
-          this.sliding=true;this.emit('drift');
+      const drifting=abs(p.steer)>.43 && p.bend*p.steer>.00132 && !p.wall && !p.hit && !p.air && p.v>16;
+      if(drifting){
+        this.slide+=dt*(handbrake?1.98:1);
+        const level=this.slide>.86?3:this.slide>.52?2:this.slide>.258?1:0;
+        if(level>this.slideLevel){
+          this.sliding=true;this.slideLevel=level;this.emit('drift',level);
         }
       }else{
         if(this.sliding && p.wall<=0 && p.hit<=0){
-          this.drifts++;p.boost=max(p.boost,min(.94,.27+this.slide*.35));
-          this.refill(min(.48,.15+this.slide*.18));this.emit('release');
+          this.drifts++;p.boost=max(p.boost,[0,.39,.79,1.22][this.slideLevel]);
+          p.v+=min(this.slideLevel*1.24,p.v*.11);
+          this.refill(.081+this.slideLevel*.101);this.emit('release',this.slideLevel);
         }
-        this.sliding=false;this.slide=0;
+        this.sliding=false;this.slide=this.slideLevel=0;
       }
-      p.yaw=damp(p.yaw,clamp(-p.vx*.013-p.steer*(this.sliding?.198:.059),-.35,.35),9,dt);
+      const angle=this.sliding?(handbrake?.343:.238):.059;
+      p.yaw=damp(p.yaw,clamp(-p.vx*.013-p.steer*angle,-.48,.48),9,dt);
       p.roll=damp(p.roll,p.steer*.048+clamp(p.bend*2,-.035,.035),9,dt);
       const dist=p.v*dt*(1-.037*abs(p.steer))/clamp(1-turn*p.x,.795,1.205);
       p.d+=dist;p.spin+=p.v*dt;
@@ -258,15 +289,21 @@
             aim=other.x+(other.x<car.x?2.8:-2.8);
           }
         }
-        if(p.d>car.d && p.d-car.d<8 && abs(p.x-aim)<2.64)aim=p.x+(p.x<car.x?2.9:-2.9);
+        if(abs(p.d-car.d)<12.8 && abs(p.x-aim)<2.56 && p.lift<1.3){
+          // Leave a car's width on the straight rather than shoving the driver repeatedly.
+          const away=abs(p.x)>4.13?-sign(p.x):sign(car.x-p.x)||(i%2?1:-1);
+          aim=p.x+away*2.91;
+        }
         aim=clamp(aim,-5.7,5.7);
         car.vx=damp(car.vx,clamp((aim-car.x)*2.55,-7.8,7.8),5,dt);
         car.x=clamp(car.x+car.vx*dt,-6.68,6.68);
-        // A modest tow for trailers keeps a pack together; nobody teleports.
-        const tow=clamp((p.d-car.d)*.067,-3.6,5.0);
-        const burst=(sin(car.d*.014+i*7.8)>.765&&t>3)||car.air>0;
-        const pace=(hard?64:56.7)*car.skill + (burst?8:0) + (t<5?4:0) + tow + 1.45*sin(t*1.2+i);
-        const target=this.limit(car,pace);
+        // The field spends its boost early, then saves for a sprint. Apply a bounded
+        // catch-up modifier to the target, still subject to acceleration and corner speed.
+        const tow=clamp((p.d-car.d)*.18,-5.4,11);
+        const push=1-clamp((car.d-1124)/1236);
+        const burst=(sin(car.d*.015+i*7.8)>.695&&t>3)||car.air>0;
+        const pace=(hard?64.8:58.6)*car.skill + (burst?11.6:0) + (hard?2:8)*push + tow + 5.5*sin(car.d*.009+i*1.74);
+        const target=this.limit(car,min(hard?75:73,pace));
         const gain=car.v<target?(t<2.7?23.4-i*.66:12.8+i*.32):20;
         car.v+=clamp(target-car.v,-gain*dt,gain*dt);
         car.steer=clamp(car.vx*.088+look*30,-1,1);
@@ -283,7 +320,7 @@
         const dz=car.d-p.d,dx=car.x-p.x;
         if(dz>0)ahead++;
         if(dz>3.35 && dz<19 && abs(dx)<2.12)drafting=true;
-        if(abs(dz)<3.13 && abs(dx)<2.01 && p.lift<1.45 && !car.lock){
+        if(abs(dz)<3.13 && abs(dx)<2.01 && abs(p.lift-car.lift)<1.45 && !car.lock){
           const s=sign(dx)||1;
           if(p.boost>.01){
             car.x=clamp(car.x+s*1.31,-6.55,6.55);car.v*=.91;
@@ -294,7 +331,7 @@
             if(dz>1.4)p.v*=.932;
             this.emit('tap',-s);
           }
-          car.lock=.66;
+          car.lock=.96;
         }
       }
       if(drafting&&!p.air){

@@ -5,7 +5,7 @@
   const GP=KimiGP;
   const {clamp,mix,random}=GP;
   const {min,max,sin,abs}=Math;
-  const clips={track:'gp/audio/bay-rush.mp3',voice:'gp/audio/meows.mp3',purr:'assets/kimi-purr.mp3'};
+  const clips={track:'gp/audio/bay-rush.mp3',gold:'gp/audio/golden-hour.mp3',pit:'gp/audio/pit.mp3',voice:'gp/audio/meows.mp3',purr:'assets/kimi-purr.mp3'};
   const calls=[[.47,.956],[2.97,.78],[5.69,1.14]];
   const gain=(ctx,out,v=1)=>{
     const node=ctx.createGain();node.gain.value=v;node.connect(out);return node;
@@ -16,7 +16,7 @@
       this.pending={};this.buffers={};
       this.media=location.protocol==='file:';
       this.started=false;this.roll=false;
-      this.voices=0;this.gear=0;this.track=null;
+      this.song='track';this.gear=0;this.track=null;
       this.random=random(77951);
     }
     get now(){return this.ctx.currentTime}
@@ -32,7 +32,12 @@
       this.buffers[key]=null;
       this.pending[key].then(data=>data&&this.ctx.decodeAudioData(data)).then(audio=>{
         this.buffers[key]=audio;
-        if(key==='track'&&audio&&this.started)this.playMusic();
+        if(key===this.song&&audio&&this.started)this.playMusic();
+        if(key==='pit'&&audio)this.addMotor(audio);
+        if(key==='purr'&&audio&&this.waitingForPurr){
+          this.waitingForPurr=false;
+          if(!this.started)this.sample('purr');
+        }
       }).catch(()=>{this.buffers[key]=null});
     }
     unlock(){
@@ -60,23 +65,23 @@
       if(!this.ctx)return;
       const {sound,sfx,music}=this.options;
       const t=this.now;
-      this.effects.gain.setTargetAtTime(sound&&sfx?.82:0,t,.016);
-      this.music.gain.setTargetAtTime(sound&&music?.59:0,t,.035);
+      this.effects.gain.setTargetAtTime(sound&&sfx?.98:0,t,.016);
+      this.music.gain.setTargetAtTime(sound&&music?.51:0,t,.035);
       if(this.started&&sound&&music&&!this.track)this.playMusic();
       if(this.media&&this.track)this.track.muted=!sound||!music;
     }
     playMusic(){
       if(!this.ctx||this.track||!this.options.sound||!this.options.music)return;
       if(this.media){
-        this.track=new Audio(clips.track);
-        this.track.loop=true;this.track.volume=.59;
+        this.track=new Audio(clips[this.song]);
+        this.track.loop=true;this.track.volume=.51;
         this.track.play().catch(()=>{});
         return;
       }
-      if(!this.buffers.track){this.load('track');return}
+      if(!this.buffers[this.song]){this.load(this.song);return}
       const ctx=this.ctx;
       this.track=ctx.createBufferSource();
-      this.track.buffer=this.buffers.track;this.track.loop=true;
+      this.track.buffer=this.buffers[this.song];this.track.loop=true;
       this.fader=gain(ctx,this.music,0);
       this.track.connect(this.fader);
       this.track.start(this.now);
@@ -90,7 +95,10 @@
         el.play().then(()=>setTimeout(()=>el.pause(),length*1000)).catch(()=>{});
         return;
       }
-      if(!this.buffers[name])return;
+      if(!this.buffers[name]){
+        if(name==='purr')this.waitingForPurr=true;
+        return;
+      }
       const ctx=this.ctx,t=this.now;
       const source=ctx.createBufferSource(),node=gain(ctx,this.effects,0);
       source.buffer=this.buffers[name];source.connect(node);
@@ -119,8 +127,8 @@
         source.frequency.value=63;source.connect(body);source.start();
         return source;
       };
-      this.exhaust=engine(.114);
-      this.overtones=engine(.044);
+      this.exhaust=engine(.069);
+      this.overtones=engine(.031);
       this.motionNoise=(freq,width,type)=>{
         const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),node=gain(ctx,this.motor,0);
         source.buffer=this.noise;source.loop=true;
@@ -132,13 +140,48 @@
       this.tires=this.motionNoise(1915,7.2,'bandpass');
       this.jet=this.motionNoise(802,1.16,'bandpass');
     }
-    start(){
+    addMotor(buffer){
+      // Join the matching cycles with a short overlap. Vary the playback rate with
+      // engine speed rather than replaying an identical rev on every upshift.
+      const ctx=this.ctx,sr=buffer.sampleRate;
+      const wave=ctx.createBuffer(1,3*sr,sr);
+      const out=wave.getChannelData(0),input=buffer.getChannelData(0);
+      const start=Math.floor(sr*.25),overlap=Math.round(sr*.12);
+      for(let i=0;i<out.length;i++){
+        const v=input[start+i];
+        out[i]=i>=overlap?v:mix(input[start+i+out.length],v,i/overlap);
+      }
+      this.texture=ctx.createBufferSource();
+      this.texture.buffer=wave;this.texture.loop=true;
+      const eq=ctx.createBiquadFilter();eq.type='lowpass';eq.frequency.value=3550;
+      this.texture.connect(eq);eq.connect(gain(ctx,this.motor,.286));
+      this.texture.playbackRate.value=.56;
+      this.texture.start(this.now);
+    }
+    effect(offset,length,volume,pan=0,rate=1){
+      const ctx=this.ctx,t=this.now,buffer=this.buffers.pit;
+      if(!buffer||!this.options.sfx||!this.options.sound)return;
+      const src=ctx.createBufferSource(),env=gain(ctx,this.effects,0);
+      if(pan&&ctx.createStereoPanner){
+        const stereo=ctx.createStereoPanner();
+        stereo.pan.setValueAtTime(pan,t);stereo.pan.linearRampToValueAtTime(pan*.4,t+length);
+        src.connect(stereo);stereo.connect(env);
+      }else src.connect(env);
+      src.buffer=buffer;src.playbackRate.value=rate;
+      env.gain.setTargetAtTime(volume,t,.009);
+      env.gain.setTargetAtTime(0,t+(length-.105)/rate,.028);
+      src.start(t,offset,length);
+    }
+    start(mode){
       if(!this.ctx)return;
+      this.song=mode===1?'gold':'track';
+      this.load('pit');
+      this.lastPass=this.bell=-10;
       this.gear=0;this.roll=this.started=true;
       this.motor.gain.setTargetAtTime(.66,this.now,.14);
       this.playMusic();
     }
-    drive(race,lights,after){
+    drive(race,lights,after,cableCars){
       if(!this.ctx||!this.roll)return;
       const t=this.now,p=race.p;
       const v=race.done?p.v*Math.exp(-after*1.8):p.v;
@@ -148,9 +191,13 @@
       const freq=lights>=0?57+load*110:65+min(v,17)*5.8+.64*v+4.73*(v-gear*12);
       const pitch=freq*(p.air>0?1.094:1)*(1+.008*sin(t*44));
       this.exhaust.frequency.setTargetAtTime(pitch,t,.046);
+      if(this.texture)this.texture.playbackRate.setTargetAtTime(clamp(pitch/171,.46,1.83),t,.052);
+      if(t-this.bell>2.2&&cableCars.some(car=>abs(race.forward(p.d)-car.at)<5)){
+        this.bell=t;this.effect(10.215,1.79,1.52,race.reverse?.57:-.57);
+      }
       this.overtones.frequency.setTargetAtTime(pitch*2.017,t,.041);
       this.wind.node.gain.setTargetAtTime(speed*speed*.169,t,.12);
-      this.tires.node.gain.setTargetAtTime(race.sliding?.244:0,t,.058);
+      this.tires.node.gain.setTargetAtTime(race.sliding?.252:0,t,.058);
       this.tires.filter.frequency.setTargetAtTime(1200+speed*580+sin(t*18)*90,t,.053);
       this.jet.node.gain.setTargetAtTime(p.boost>0?.232:0,t,.087);
       this.jet.filter.frequency.setTargetAtTime(280+speed*520,t,.081);
@@ -159,15 +206,15 @@
       this.gear=gear;
       if(after>1.56)this.roll=false;
     }
-    stop(){
+    stop(fade=.122){
       this.roll=this.started=false;
       if(!this.ctx)return;
       this.motor.gain.setTargetAtTime(0,this.now,.048);
       if(this.track){
         if(this.media)this.track.pause();
         else{
-          this.fader.gain.setTargetAtTime(0,this.now,.122);
-          this.track.stop(this.now+.65);
+          this.fader.gain.setTargetAtTime(0,this.now,fade);
+          this.track.stop(this.now+fade*6);
         }
         this.track=null;
       }
@@ -200,12 +247,21 @@
         case 'ui':this.sweep(583,1220,.099,.095);this.hiss(820,240,.08,.152);break;
         case 'select':this.sweep(229,632,.15,.141,'triangle');this.hiss(1561,433,.16,.19);break;
         case 'pet':this.sample('purr');break;
-        case 'light':this.sweep(508,506,.166,.205,'triangle');break;
+        case 'light':this.sweep(704,702,.212,.234,'triangle');break;
         case 'go':this.sweep(1130,1170,.46,.257,'triangle');this.hiss(104,1868,.78,.53);break;
         case 'fish':{
           const freq=771+Math.min(13,value)*31;
           this.sweep(freq,freq*1.73,.169,.143);this.sweep(freq*2.01,freq*2.08,.13,.05);break;
         }
+        case 'overtake':
+          if(this.now-this.lastPass>.76){
+            this.lastPass=this.now;
+            this.effect(8.56,.93,.73,value%2?.77:-.77,.95+.25*this.random());
+          }
+          break;
+        case 'drift':
+          if(value===1)this.effect(13.578,.64,2.15,0,.88+this.random()*.2);
+          break;
         case 'tap':case 'rail':case 'land':
           this.hiss(360,86,.235,type==='rail'?.59:.39,.56);
           this.sweep(116,45,.216,.18,'triangle');break;
@@ -218,11 +274,13 @@
         case 'release':case 'tow':case 'pad':
           this.hiss(380,1523,.583,.443,.86);
           this.sweep(95,290,.3,.132);break;
-        case 'ramp':case 'pounce':
+        case 'launch':case 'fourpaw':case 'ramp':case 'pounce':
           this.sweep(101,561,.55,.242,'triangle');
           this.hiss(189,2487,.91,.615,1.7);
           this.hiss(1256,122,.71,.19,.91,.135);
           break;
+        case 'twist':
+          this.sweep(251,1189,.389,.145);this.hiss(2641,337,.59,.34);break;
         case 'seven':
           this.sample('voice',value===3?2:0);
           this.hiss(478,4241,.64,.22,3.4);
@@ -231,6 +289,7 @@
         case 'empty':this.sweep(253,113,.16,.108,'triangle');break;
         case 'finish':
           this.hiss(217,1072,1.638,.57,.61);
+          this.effect(15.52,5.34,4.97);
           this.sample('voice',2);
           break;
       }

@@ -131,6 +131,12 @@
       this.piles=new Map();
       this.frame=new Batch();
     }
+    // A smaller mesh can reuse the same color and transform buffers at a distance.
+    simplify(at,build){
+      const b=new Batch();build(b);
+      this.lod={at,near:this.geo,far:b.build()};
+      return this;
+    }
     add(matrix,c=0xffffff){
       const x=matrix.elements[12], z=matrix.elements[14];
       const key=Math.floor(x/this.cell)*1000+Math.floor(z/this.cell);
@@ -149,6 +155,7 @@
         entries.forEach(([m,c],i)=>{inst.setMatrixAt(i,m);inst.setColorAt(i,tint(c))});
         inst.castShadow=this.shadow;inst.receiveShadow=this.receive;
         inst.computeBoundingSphere();
+        if(this.lod)inst.detail=this.lod;
         this.parent.add(inst);
       }
       this.piles.clear();

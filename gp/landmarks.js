@@ -103,6 +103,15 @@
         }
       }
     }
+    // Tie the cable end shoes to the deck on both banks.
+    for(const d of [-18,556]){
+      for(const side of [-1,1]){
+        sockets.on(track,d,side*13.97,-.1,0,1,false);
+        sockets.box(0xa3442d,0,.98,0,3.72,4.67,5.7);
+        sockets.box(0xf16135,0,3.17,0,3.93,.59,5.92);
+        sockets.box(0x99422c,0,-2.53,0,4.9,3.06,6.88);
+      }
+    }
     b.send(parent);sockets.send(parent);
   }
   Object.assign(GP,{bridge});

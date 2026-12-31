@@ -198,7 +198,10 @@
             if(e.value>=9&&e.value%9===0)this.callout(e.value+' fish combo!',gold,2);
             break;
           case 'seven':this.callout(e.value===3?'Lucky 777!':'Lucky seven!',gold,6,1.33);break;
-          case 'ramp':this.callout('Big air!',milk,2);break;
+          case 'launch':this.callout('Perfect start!',speedColor,5,1.58);break;
+          case 'twist':this.callout('Cat twist!',pink,4,.76);break;
+          case 'fourpaw':this.callout('Four paws!',speedColor,4,.87);break;
+          case 'ramp':this.callout(this.touch?'Tap bolt to twist':'Space to twist',milk,3,.55);break;
           case 'tow':this.callout('Slipstream!',speedColor,2);break;
           case 'pounce':if(race.pounces===1)this.callout('Pounce!',speedColor,2,.78);break;
           case 'yarn':this.callout('Tangled!',pink,3);break;
@@ -207,7 +210,11 @@
             this.updatePlace=1;
             if(e.value===1)this.callout('In the lead!',gold,4,1.26);
             break;
-          case 'drift':this.callout('Drift!',gold,1,.74);break;
+          case 'drift':
+            if(e.value===1)this.callout('Drift!',gold,1,.58);
+            if(e.value===2)this.callout('Super drift!',speedColor,2,.65);
+            if(e.value===3)this.callout('Max drift!',pink,3,.7);
+            break;
           case 'empty':this.callout('Catch more fish',milk,1,.9);break;
           case 'zone':this.zoneTime=1;break;
         }
@@ -297,7 +304,8 @@
         }
       }
       c.save();c.translate(x,y);c.scale(u,u);
-      const boost=r.p.boost>0,available=r.charges>=1&&r.cool===0&&r.p.air<=.18;
+      const twist=r.p.air>.39&&r.p.flight>1&&!r.p.spinning;
+      const boost=r.p.boost>0,available=twist||r.charges>=1&&r.cool===0&&r.p.air<=.18;
       const tint=boost?speedColor:milk;
       const speed=round(r.p.v*3.6);
       if(!touch){
@@ -322,11 +330,18 @@
       c.restore();
       if(!touch){
         const color=available?white:'#ffe4b2';
-        const action=available?'POUNCE':r.charges<1?'REFILL':'CHARGING';
-        icon(c,bolt,-99,51,1,color);
-        label(c,action,-78,53,20,color,'left',960,.105,3);
-        rect(c,37,37,80,28,7,'rgba(42,30,26,.77)',color,2);
-        label(c,'SPACE',77,52,15,color,'center',860);
+        if(available){
+          icon(c,bolt,-99,51,1,twist?pink:color);
+          label(c,twist?'TWIST':'POUNCE',-78,53,20,color,'left',960,.105,3);
+          rect(c,37,37,80,28,7,'rgba(42,30,26,.77)',color,2);
+          label(c,'SPACE',77,52,15,color,'center',860);
+        }else if(r.charges<1){
+          const left=max(1,Math.ceil((1-r.charges)*10-1e-5));
+          icon(c,fish,-93,52,.9,gold);
+          label(c,left+' TO RECHARGE',-68,53,19,milk,'left',920,.08,4);
+        }else{
+          label(c,'RECHARGING',0,53,19,milk,'center',910,.08,4);
+        }
       }
       c.restore();
     }
@@ -352,7 +367,7 @@
         const instruction=this.touch?'Hold arrows to steer   ·   Tap bolt to pounce':'←  →   Steer       SPACE   Pounce';
         const wide=min(this.scale*427,w*.9);
         const u=wide/427;
-        const y=this.touch?h*.30:h*.943;
+        const y=this.touch?(this.portrait?h*.263:h*.805):h*.941;
         c.save();c.translate(w/2,y);c.scale(u,u);
         rect(c,-213,-23,426,46,23,'rgba(41,29,26,.91)',milk,2);
         label(c,instruction,0,2,this.touch?19:20,white,'center',860);
@@ -361,7 +376,7 @@
       }
       const y=this.portrait?max(153,h*.226):h*.145;
       if(t<.703){
-        this.banner(c,'Go!',y,speedColor,clamp((.72-t)*5),1.22);return;
+        this.banner(c,r.perfect?'Perfect start!':'Go!',y,speedColor,r.perfect?1:clamp((.72-t)*5),r.perfect?.71:1.22);return;
       }
       if(lookBack){this.banner(c,'Rear view',y,milk,1,.61,false);return}
       if(this.msg&&this.msg.end>t){

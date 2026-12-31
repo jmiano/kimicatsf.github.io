@@ -126,8 +126,18 @@
   }
   function foliage(parent,track){
     const rand=random(411);
-    const tree=new Scatter(parent,cypress);
-    const fan=new Scatter(parent,palm);
+    const tree=new Scatter(parent,cypress,GP.cityMat,true,true,72).simplify(77,b=>{
+      b.beam(0x684538,0,0,0,.41,5.84,0,.446,.446);
+      for(const s of [-1,1])b.oval(0x418c58,s*2.13,5.1,-.11,2.64,1.26,2.43,false,.47);
+      b.oval(0x70a94c,-.65,6.79,0,3.7,1.97,3.09,false,.47);
+    });
+    const fan=new Scatter(parent,palm,GP.cityMat,true,true,94).simplify(108,b=>{
+      b.beam(0x9a6244,0,0,0,1,8,0,.415);
+      for(let i=0;i<5;i++){
+        const a=i*TAU/5;
+        b.oval(0x428957,1+cos(a)*1.93,7.94,sin(a)*1.93,1.55,1.31,1.55);
+      }
+    });
     const pine=new Scatter(parent,b=>{
       b.cylinder(0x74513c,0,1.982,0,.288,4,.191,7);
       for(let i=0;i<3;i++){
@@ -141,12 +151,18 @@
         b.oval(0x8eb748,-.4,.72,z-.24,.63,.54,.853);
       }
     });
+    shrubs.cell=72;shrubs.simplify(64,b=>{
+      b.oval(0x679f45,.2,.516,0,1.44,1.041,3.108);
+      b.oval(0x8abc54,-.09,.72,.4,1.13,.72,2.379);
+    });
     const flowers=new Scatter(parent,b=>{
       for(let n=0;n<14;n++){
         const x=rand()*.78-.39,z=rand()*4-.5;
         b.oval(0xffffff,x,.82+rand()*.41,z,.209,.206,.187);
       }
-    },GP.cityMat,false);
+    },GP.cityMat,false,true,72).simplify(66,b=>{
+      for(let i=0;i<4;i++)b.oval(0xffffff,0,1.088,i,.32,.306,.416);
+    });
     for(const s of [-1,1]){
       for(let d=514;d<track.length+95;d+=7+rand()*6){
         if(d>595&&d<793||d>1368&&d<1550||d>2300&&d<2870&&s<0)continue;

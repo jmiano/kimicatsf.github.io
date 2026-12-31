@@ -1,0 +1,576 @@
+/* Page lifecycle, inputs and local records. The game has no API or account dependency. */
+(() => {
+  'use strict';
+  const GP=window.KimiGP;
+  const $=selector=>document.querySelector(selector);
+  const el=id=>document.getElementById(id);
+  const {max,min,abs,floor}=Math;
+  const icon=id=>'<svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-'+id+'"/></svg>';
+  const profileKey='kimi.gp.v2',ghostKey=profileKey+'.trial';
+  const introLength=3.32;
+  const colors=[0,8,7,9,10];
+  const clues={
+    0:'Kimi’s original race colors.',
+    7:'Catch all three sevens in a single race.',
+    8:'Complete your first race.',
+    9:'Win Golden Hour at sunset.',
+    10:'Give Kimi one pet for every freckle.'
+  };
+  const actions={
+    ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
+    ArrowDown:'brake',KeyS:'brake',KeyB:'look',Space:'pounce',ArrowUp:'pounce',KeyW:'pounce'
+  };
+  const bool=(value,fallback)=>typeof value==='boolean'?value:fallback;
+  function readJSON(name){
+    try{return JSON.parse(localStorage.getItem(name))}catch{return null}
+  }
+  function writeJSON(name,data){
+    try{localStorage.setItem(name,JSON.stringify(data));return true}catch{return false}
+  }
+  function readProfile(){
+    const p=readJSON(profileKey)||{};
+    const unlocked=colors.filter(v=>v===0||(Array.isArray(p.unlocked)&&p.unlocked.includes(v)));
+    const best=GP.events.map((_,i)=>{
+      const n=p.best?.[i];
+      return Number.isFinite(n)&&n>0&&n<300?n:0;
+    });
+    return {
+      best,unlocked,skin:unlocked.includes(p.skin)?p.skin:0,
+      sound:bool(p.sound,true),music:bool(p.music,true),sfx:bool(p.sfx,true),
+      motion:bool(p.motion,matchMedia('(prefers-reduced-motion:reduce)').matches),
+      quality:['high','low'].includes(p.quality)?p.quality:'auto'
+    };
+  }
+  function readGhost(pb){
+    if(!pb)return null;
+    const data=readJSON(ghostKey);
+    const samples=data?.tape;
+    if(!data||data.time!==pb||!Array.isArray(samples)||samples.length%5!==0||
+      abs(samples.length-100*pb)>10||samples.some(n=>!Number.isFinite(n)||abs(n)>60000))return null;
+    return samples;
+  }
+  function clockQuality(samples){
+    // A single long frame (resizing, compiling a material) should never change the setting.
+    const times=samples.slice().sort((a,b)=>a-b);
+    return times[floor(times.length*.6)];
+  }
+  class Game {
+    constructor(){
+      this.profile=readProfile();
+      this.ghost=readGhost(this.profile.best[2]);
+      this.sound=new GP.Sound(this.profile);
+      this.touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
+      this.course=GP.makeCourse();
+      this.view=new GP.View(el('world'),this.course,this.touch);
+      this.hud=new GP.HUD(el('hud'),this.course);
+      this.clock=0;this.limit=0;this.phase='loading';this.mode=0;
+      this.pointers=new Map();this.keys=new Set();this.pad=[];
+      this.angle=this.pet=this.pets=this.petCount=0;
+      this.lastDraw=-1;this.dirty=true;
+      this.paint=this.profile.skin;
+      this.auto=1;this.samples=[];
+      this.bind();
+      this.options();
+      this.home();
+      this.hud.map.guide(el('course-map'));
+      this.sound.prime('voice');this.sound.prime('purr');
+      this.frame=now=>this.tick(now);
+      this.view.menu(0);
+      el('loading').hidden=true;
+      requestAnimationFrame(this.frame);
+    }
+    get running(){return this.phase==='race'||this.phase==='grid'}
+    get popup(){return el('guide').open||el('options').open}
+    notice(text){
+      const node=$('.notice');
+      clearTimeout(this.noteTimer);node.innerText=text;node.hidden=false;
+      this.noteTimer=setTimeout(()=>node.hidden=true,2700);
+    }
+    save(){
+      if(!writeJSON(profileKey,this.profile)&&!this.warned){
+        this.warned=true;this.notice('Records will last for this visit only.');
+      }
+    }
+    unlock(index){
+      if(this.profile.unlocked.includes(index))return;
+      this.profile.unlocked.push(index);
+      return GP.liveries[index].name;
+    }
+    bind(){
+      const click=(id,handler,sound='ui')=>el(id).addEventListener('click',()=>{
+        if(this.busy)return;
+        this.sound.unlock();
+        if(sound)this.sound.play(sound);
+        handler();
+      });
+      click('prev',()=>this.choose(-1));
+      click('next',()=>this.choose(1));
+      click('go',()=>this.start(),'select');
+      click('again',()=>this.start(),'select');
+      click('exit-results',()=>this.change(()=>this.home()));
+      click('garage',()=>this.garage(),'select');
+      click('back-garage',()=>this.home());
+      click('select-paint',()=>{
+        if(!this.profile.unlocked.includes(this.paint))return;
+        this.profile.skin=this.paint;this.save();this.home();
+      },'select');
+      click('how',()=>this.dialog('guide'));
+      click('settings',()=>this.dialog('options'));
+      click('audio',()=>{
+        const p=this.profile;p.sound=!p.sound;
+        if(p.sound&&!p.sfx&&!p.music)p.sfx=p.music=true;
+        this.options();this.save();this.sound.play('ui');
+      },null);
+      click('expand',()=>this.fullscreen());
+      click('pause',()=>this.pause(),null);
+      click('restart',()=>this.restart(),null);
+      click('leave',()=>this.exit(),null);
+      el('expand').hidden=!document.fullscreenEnabled;
+      document.addEventListener('fullscreenchange',()=>{
+        const state=!!document.fullscreenElement;
+        el('expand').innerHTML=icon(state?'exit':'full');
+        el('expand').setAttribute('aria-label',state?'Exit full screen':'Full screen');
+        el('expand').title=el('expand').getAttribute('aria-label');
+        this.resize();
+      });
+      for(const node of document.querySelectorAll('.close')){
+        node.addEventListener('click',()=>node.closest('dialog').close());
+      }
+      for(const node of document.querySelectorAll('dialog')){
+        node.addEventListener('close',()=>{
+          if(this.popup)return;
+          this.lastTime=null;this.dirty=true;
+          if(!document.hidden)this.sound.resume();
+          this.clearControls();
+          if(this.running)document.activeElement?.blur();
+        });
+      }
+      for(const id of ['sfx','motion','music','quality']){
+        el(id).addEventListener('change',()=>{
+          const p=this.profile;
+          p[id]=id==='quality'?el(id).value:el(id).checked;
+          if((id==='music'||id==='sfx')&&p[id])p.sound=true;
+          this.options();this.save();this.dirty=true;
+        });
+      }
+      for(const button of document.querySelectorAll('#touch button')){
+        button.addEventListener('pointerdown',event=>{
+          if(this.popup||!this.running)return;
+          event.preventDefault();
+          button.setPointerCapture(event.pointerId);
+          const cmd=button.dataset.control;
+          this.pointers.set(event.pointerId,cmd);
+          if(cmd==='pounce'&&this.phase==='race')this.pounce=true;
+          button.classList.add('held');
+        });
+        const release=event=>{
+          this.pointers.delete(event.pointerId);
+          if(!this.held(button.dataset.control))button.classList.remove('held');
+        };
+        for(const k of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(k,release);
+      }
+      el('touch').addEventListener('contextmenu',event=>event.preventDefault());
+      const pet=el('pet');
+      pet.addEventListener('pointerdown',event=>{
+        if(this.busy||this.drag)return;
+        this.sound.unlock();
+        pet.setPointerCapture(event.pointerId);
+        this.drag={start:event.clientX,angle:this.angle,id:event.pointerId,moved:false};
+      });
+      pet.addEventListener('pointermove',event=>{
+        if(!this.drag||this.drag.id!==event.pointerId)return;
+        const dx=event.clientX-this.drag.start;
+        if(abs(dx)>5||this.drag.moved){
+          this.drag.moved=true;
+          this.angle=this.drag.angle+dx*5.1/pet.clientWidth;
+          this.dirty=true;
+        }
+      });
+      pet.addEventListener('pointerup',event=>{
+        if(this.drag?.id!==event.pointerId)return;
+        if(!this.drag.moved)this.petKimi();
+        this.drag=null;
+      });
+      pet.addEventListener('lostpointercapture',()=>this.drag=null);
+      pet.addEventListener('click',event=>{if(!event.detail){this.sound.unlock();this.petKimi()}});
+      document.addEventListener('keydown',event=>this.onKey(event));
+      document.addEventListener('keyup',event=>this.keys.delete(event.code));
+      window.addEventListener('blur',()=>{this.clearControls();this.pause()});
+      window.addEventListener('resize',()=>this.resize());
+      document.addEventListener('visibilitychange',()=>{
+        this.lastTime=null;
+        if(document.hidden){this.clearControls();this.pause();this.sound.suspend()}
+        else if(!this.popup)this.sound.resume();
+      });
+      el('world').addEventListener('webglcontextlost',event=>{
+        event.preventDefault();this.pause();this.lost=true;
+        this.notice('Graphics paused while your browser recovers.');
+      });
+      el('world').addEventListener('webglcontextrestored',()=>{
+        this.lost=false;this.resize();this.dirty=true;
+      });
+      el('go').addEventListener('pointerenter',()=>this.primeMusic());
+    }
+    primeMusic(){
+      if(this.profile.music&&this.profile.sound)this.sound.prime('track');
+    }
+    petKimi(){
+      const phrases=['Purrr…','Mrrp!','Prrrp!','Meow!','One more…','Six freckles!'];
+      this.sound.play('pet');
+      this.pet=1;this.petCount=(this.petCount%6)+1;
+      el('purr').innerText=phrases[this.petCount-1];
+      if(this.petCount===6&&this.unlock(10)){
+        this.save();this.notice('Freckles paint unlocked!');
+        if(this.phase==='garage')this.preview(10);
+      }
+      clearTimeout(this.petTimer);
+      this.petTimer=setTimeout(()=>el('purr').innerText='',1350);
+      this.dirty=true;
+    }
+    async fullscreen(){
+      try{
+        if(document.fullscreenElement)await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      }catch{this.notice('Full screen is unavailable in this browser.')}
+    }
+    options(){
+      const p=this.profile;
+      this.hud.reduced=this.view.reduced=p.motion;
+      document.body.classList.toggle('reduced',p.motion);
+      const isOn=p.sound&&(p.music||p.sfx);
+      el('audio').innerHTML=icon(isOn?'sound':'muted');
+      el('audio').setAttribute('aria-pressed',String(isOn));
+      for(const id of ['sfx','music','motion'])el(id).checked=p[id];
+      el('quality').value=p.quality;
+      this.sound.settings();
+      this.view.setQuality(p.quality==='auto'?this.auto:p.quality==='high'?1:.615);
+    }
+    resize(){
+      this.view.resize();this.hud.resize();this.dirty=true;
+    }
+    phaseTo(phase){
+      this.phase=phase;
+      const menu=phase==='home'||phase==='garage';
+      document.body.dataset.phase=this.running?'race':phase;
+      el('driving').hidden=!(this.running||phase==='post'||phase==='results');
+      el('home').hidden=!menu;el('event-menu').hidden=phase!=='home';
+      el('garage-menu').hidden=el('preview-note').hidden=phase!=='garage';
+      el('hints').hidden=phase!=='home';
+      el('results').hidden=phase!=='results';
+      el('touch').hidden=!this.touch||!this.running;
+      el('settings').hidden=!menu;
+      el('pause').hidden=!this.running;
+      $('.tools').hidden=phase==='post';
+      el('expand').hidden=!document.fullscreenEnabled||!menu;
+      this.clearControls();
+      this.dirty=true;
+    }
+    change(fun){
+      if(this.busy)return;
+      const sheet=$('.transition');
+      if(this.profile.motion){fun();return}
+      this.busy=true;
+      sheet.classList.add('wipe');
+      setTimeout(()=>{
+        fun();this.lastTime=null;
+        setTimeout(()=>{sheet.classList.remove('wipe');this.busy=false},303);
+      },223);
+    }
+    home(){
+      this.sound.stop();this.drag=null;
+      this.race=null;
+      this.angle=this.pet=0;el('purr').innerText='';
+      this.view.setSkin(this.profile.skin);
+      this.phaseTo('home');this.choose(0);
+      this.lastTime=null;
+    }
+    choose(step){
+      this.mode=GP.mod(this.mode+step,GP.events.length);
+      const {title,description,reverse}=GP.events[this.mode];
+      el('event-title').innerText=title;
+      el('event-desc').innerText=description;
+      [...el('dots').children].forEach((node,i)=>node.classList.toggle('on',i===this.mode));
+      this.view.setDusk(reverse?1:0);
+      this.dirty=true;
+    }
+    garage(){
+      this.angle=0;this.phaseTo('garage');
+      this.preview(this.profile.skin);
+    }
+    preview(index){
+      this.paint=index;this.view.setSkin(index);
+      const available=this.profile.unlocked.includes(index);
+      el('paint-name').innerText=GP.liveries[index].name;
+      el('paint-note').innerText=available?(index===0?clues[0]:'Unlocked for car 77.'):clues[index];
+      el('select-paint').disabled=!available;
+      el('select-paint').innerHTML=available?icon('check')+'Use color':icon('lock')+'Locked';
+      const options=el('paint-options');
+      const hex=n=>'#'+n.toString(16).padStart(6,'0');
+      for(const id of colors){
+        const item=GP.liveries[id];
+        let button=el('color-'+id);
+        if(!button){
+          button=document.createElement('button');button.id='color-'+id;
+          button.style.setProperty('--base',hex(item.body));
+          button.style.setProperty('--trim',hex(item.trim));
+          button.style.setProperty('--accent',hex(item.nose));
+          button.title=item.name;
+          button.addEventListener('click',()=>{this.sound.play('ui');this.preview(id)});
+          options.appendChild(button);
+        }
+        const own=this.profile.unlocked.includes(id);
+        button.setAttribute('aria-label',item.name+(own?'':' (locked)'));
+        button.classList.toggle('owned',own);
+        button.setAttribute('aria-pressed',String(index===id));button.innerHTML=icon(own?'check':'lock');
+      }
+      this.dirty=true;
+    }
+    dialog(id){
+      if(this.popup)return;
+      if(id==='options'){
+        el('break-menu').hidden=!this.running;
+        el('home-settings').hidden=this.running;
+        el('options-title').innerText=this.running?'Paused':'Settings';
+      }
+      this.clearControls();
+      if(this.running)this.sound.suspend();
+      el(id).showModal();
+      if(this.running)el('resume').focus();
+    }
+    pause(){
+      if(this.running&&!this.popup)this.dialog('options');
+    }
+    restart(){
+      el('options').close();this.sound.resume();
+      this.sound.stop();this.begin();
+    }
+    exit(){
+      el('options').close();this.home();this.sound.resume();
+    }
+    start(){
+      this.primeMusic();
+      this.change(()=>{this.sound.stop();this.begin()});
+    }
+    begin(){
+      const r=this.race=new GP.Race(this.course,this.mode,this.mode===2?this.ghost:null);
+      this.phaseTo('grid');
+      this.after=0;this.lights=0;this.intro=0;this.remainder=0;
+      this.samples.length=0;
+      this.view.reset(r);
+      this.hud.reset(this.mode,this.touch,this.profile.best[this.mode]);
+      this.sound.start();
+      el('race-live').innerText=r.event.title+'. Get ready.';
+      this.lastTime=null;
+      if(document.hidden)this.pause();
+    }
+
+    finished(){
+      const r=this.race,p=this.profile;
+      const old=p.best[r.mode];
+      const best=!old||r.time<old;
+      if(best){
+        p.best[r.mode]=r.time;
+        if(r.event.trial){
+          this.ghost=r.tape;
+          writeJSON(ghostKey,{time:r.time,tape:r.tape});
+        }
+      }
+      const awards=[];
+      for(const index of [r.sevens===3&&7,r.mode===1&&r.rank===1&&9,8]){
+        if(!index)continue;
+        const name=this.unlock(index);
+        if(name)awards.push(name);
+      }
+      this.save();
+      this.phaseTo('post');
+      const victory=r.rank===1&&!r.event.trial;
+      const podium=r.rank+GP.suffix(r.rank)+' place';
+      const result=r.event.trial?(best?'New best!':'Time trial'):victory?'Victory!':podium;
+      const message=awards.length?awards.join(' + ')+' unlocked in the garage.':
+        r.event.trial?best?'Your next race will follow this ghost.':'Your ghost was '+(r.time-old).toFixed(2)+' s ahead.':
+        victory?'Car 77 takes the flag.':r.rank<=3?'On the podium with the fastest cats.':'Pounce through the pack on the next run.';
+      el('result-event').innerText=r.event.title+'  /  '+(r.event.trial?'Solo':r.rank+' of 7');
+      el('result-title').innerText=result;
+      el('result-note').innerText=message;
+      el('finish-time').innerText=GP.timeText(r.time);
+      el('best-label').innerText=best?'New best':'Best time';
+      el('best-time').innerText=GP.timeText(p.best[r.mode]);
+      el('best-time').parentElement.classList.toggle('best',best);
+      el('fish-total').innerText=r.fish;
+      el('leaps').innerText=r.pounces;
+      el('lucky').innerHTML='<i>'+'7'.repeat(r.sevens)+'</i>'+'7'.repeat(3-r.sevens);
+      el('lucky').setAttribute('aria-label',r.sevens+' of three lucky sevens');
+      el('race-live').innerText=result+' in '+GP.timeText(r.time);
+    }
+    onKey(e){
+      if(e.altKey||e.ctrlKey||e.metaKey||this.lost)return;
+      const code=e.code;
+      if(this.popup){
+        if(e.repeat)return;
+        if(this.running&&code==='KeyP')el('options').close();
+        if(this.running&&code==='KeyR')this.restart();
+        return;
+      }
+      if(this.busy)return;
+      if(this.running){
+        if(code==='Escape'||code==='KeyP'){
+          e.preventDefault();
+          if(!e.repeat)this.pause();
+          return;
+        }
+        if(code==='KeyM'&&!e.repeat){el('audio').click();return}
+        if(!actions[code])return;
+        e.preventDefault();
+        if(e.repeat)return;
+        this.keys.add(code);
+        if(actions[code]==='pounce'&&this.phase==='race')this.pounce=true;
+        return;
+      }
+      if(e.repeat)return;
+      if(this.phase==='garage'&&code==='Escape'){this.home();return}
+      if(this.phase==='home'||this.phase==='garage'){
+        const dir=code==='ArrowLeft'?-1:code==='ArrowRight'?1:0;
+        if(dir){
+          e.preventDefault();this.sound.unlock();this.sound.play('ui');
+          if(this.phase==='home')this.choose(dir);
+          else this.preview(colors[GP.mod(colors.indexOf(this.paint)+dir,colors.length)]);
+          return;
+        }
+      }
+      if((code==='Enter'||code==='Space')&&!e.target.closest('button,a,input,select')){
+        e.preventDefault();
+        if(this.phase==='home')el('go').click();
+        if(this.phase==='garage')el('select-paint').click();
+        if(this.phase==='results')el('again').click();
+      }
+    }
+    clearControls(){
+      this.keys.clear();this.pointers.clear();
+      this.pounce=false;this.lookBack=false;
+      for(const node of document.querySelectorAll('#touch .held'))node.classList.remove('held');
+    }
+    held(action){
+      for(const code of this.keys)if(actions[code]===action)return true;
+      for(const key of this.pointers.values())if(key===action)return true;
+      return false;
+    }
+    pollPad(){
+      this.axis=0;this.padBrake=false;this.padLook=false;
+      if(!navigator.getGamepads)return;
+      let pad;
+      try{pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==='standard')}catch{return}
+      if(!pad){this.pad=[];return}
+      const keys=pad.buttons.map(b=>b.pressed);
+      const pressed=n=>keys[n]&&!this.pad[n];
+      if(!this.busy&&!this.popup){
+        if(this.running){
+          if(pressed(9))this.pause();
+          if(pressed(0)&&this.phase==='race')this.pounce=true;
+          this.padBrake=keys[6]||keys[1];this.padLook=keys[3];
+          const x=pad.axes[0];
+          this.axis=keys[14]?-1:keys[15]?1:Math.sign(x)*GP.clamp((abs(x)-.13)/.8);
+        }else if(this.phase==='home'){
+          if(pressed(14)||pressed(15))this.choose(pressed(14)?-1:1);
+          if(pressed(0)||pressed(9))el('go').click();
+        }else if(this.phase==='results'){
+          if(pressed(0))el('again').click();
+          if(pressed(1))el('exit-results').click();
+        }
+      }else if(this.popup&&(pressed(9)||pressed(1)))$('dialog[open]').close();
+      this.pad=keys;
+    }
+    tick(now){
+      requestAnimationFrame(this.frame);
+      if(document.hidden||this.lost)return;
+      this.pollPad();
+      if(this.popup&&!this.dirty)return;
+      const delta=this.lastTime==null?0:(now-this.lastTime)*.001;
+      this.lastTime=now;
+      const dt=this.popup?0:GP.clamp(delta,0,.125);
+      this.clock+=dt;
+      if(!this.race){
+        // Idle menus update at half-rate. Reduced motion needs a single static frame.
+        if(this.profile.motion&&!this.dirty&&this.pet<.01)return;
+        if(!this.dirty&&!this.drag&&this.pet<.1&&this.clock-this.lastDraw<.031)return;
+        this.lastDraw=this.clock;
+        this.pet=GP.damp(this.pet,0,4.5,dt);
+        this.view.menu(this.clock,this.angle,this.profile.motion?0:this.pet,this.phase==='garage');
+        this.dirty=false;
+        return;
+      }
+      if(this.phase==='results'&&this.after>4.12&&!this.dirty){
+        if(this.profile.motion||this.clock-this.lastDraw<.044)return;
+      }
+      this.lastDraw=this.clock;
+      const race=this.race;
+      if(this.phase==='grid'){
+        this.intro+=dt;
+        const n=GP.clamp(1+floor((this.intro-.522)/.455),0,5);
+        if(n>this.lights)this.sound.play('light');
+        this.lights=n;
+        if(this.intro>=introLength){
+          this.phase='race';this.lights=-1;
+          this.sound.play('go');this.remainder=this.intro-introLength;
+          el('race-live').innerText='Go!';
+        }
+      }else if(this.phase==='race'){
+        this.remainder+=dt;
+      }else this.after+=dt;
+      if(this.phase==='race'){
+        const controls={
+          steer:(Number(this.held('right'))-Number(this.held('left')))||this.axis,
+          brake:this.held('brake')||this.padBrake,pounce:this.pounce
+        };
+        this.lookBack=this.held('look')||this.padLook;
+        while(this.remainder>=GP.STEP-1e-9&&!race.done){
+          race.step(controls);
+          this.remainder-=GP.STEP;
+          controls.pounce=this.pounce=false;
+        }
+        if(race.done)this.finished();
+        else if(delta>0&&race.time>1&&this.profile.quality==='auto'){
+          this.samples.push(delta);
+          if(this.samples.length===85){
+            const interval=clockQuality(this.samples);
+            if(interval>.028&&this.auto>.65){
+              this.auto=this.auto===1?.78:.615;
+              this.view.setQuality(this.auto);
+            }
+            this.samples.length=0;
+          }
+        }
+      }
+      for(const ev of race.queue){
+        this.sound.play(ev.type,ev.value);
+        if(ev.type==='zone')el('race-live').innerText=race.zone+(race.rivals.length?', position '+race.rank:'');
+      }
+      this.view.renderRace(race,this.clock,dt,this.lights,this.after,race.queue,this.lookBack);
+      this.hud.render(race,dt,this.lights,this.after,race.queue,this.lookBack);
+      this.sound.drive(race,this.lights,this.after);
+      el('touch').querySelector('[data-control="pounce"]').classList.toggle('empty',race.charges<1||race.cool>0);
+      race.queue.length=0;
+      if(this.phase==='post'&&this.after>1.99){
+        this.phaseTo('results');
+        el('result-title').focus({preventScroll:true});
+      }
+      this.dirty=false;
+    }
+  }
+
+  async function load(){
+    try{
+      if(!GP?.View||!GP.HUD||!GP.Sound)throw new Error('Missing game script');
+      if(document.fonts){
+        const type=Promise.all([document.fonts.load('1000 60px "DM Sans"'),document.fonts.load('800 40px Fraunces')]);
+        await Promise.race([type.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1550))]);
+      }
+      new Game();
+    }catch(error){
+      console.warn('Kimi Grand Prix could not start.',error);
+      document.querySelectorAll('#driving,#home,#results,.tools').forEach(n=>n.hidden=true);
+      el('loading').hidden=false;el('loading').classList.add('error');
+      el('loading-message').innerText='The 3D race needs WebGL 2. You can still race car 77 in the classic game.';
+    }
+  }
+  load();
+})();

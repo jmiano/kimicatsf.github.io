@@ -1,0 +1,330 @@
+/* Fixed-step race simulation. No dependency on the renderer, DOM or wall clock. */
+(() => {
+  'use strict';
+  const GP=KimiGP;
+  const {clamp,mix,damp}=GP;
+  const {sin,cos,abs,sign,max,min,sqrt}=Math;
+  const STEP=1/120, HALF=8.5, EDGE=HALF-1.12;
+  const events=[
+    {id:'rush',title:'Bay Rush',description:'Seven cats. First to the flag wins.',reverse:false},
+    {id:'dusk',title:'Golden Hour',description:'Race in reverse against a faster grid.',reverse:true},
+    {id:'trial',title:'Time Trial',description:'Chase your best ghost on a clear track.',trial:true,reverse:false}
+  ];
+  const grid=[
+    {name:'Sunny',number:'17',paint:1},
+    {name:'Kiki Dee',number:'22',paint:2},
+    {name:'Karl',number:'49',paint:3},
+    {name:'Olivia',number:'29',paint:4},
+    {name:'Tuna',number:'39',paint:5},
+    {name:'Mochi',number:'06',paint:6}
+  ];
+  const districts=[
+    [0,'Golden Gate'],[540,'Presidio'],[870,'Painted Ladies'],[1180,'Twin Peaks'],
+    [1390,'The Tip'],[1540,'Cable Car Hill'],[1950,'Chinatown'],[2400,'Ferry Building'],
+    [2710,'Pier 39'],[2960,'The Hook']
+  ];
+  function zone(d){
+    let i=districts.length-1;
+    while(i>0 && districts[i][0]>d)i--;
+    return districts[i][1];
+  }
+  // Fish draw a racing line through the bends. Some lucky sevens take the long way around.
+  const lines=[
+    [54,0,0],[142,-2,-3.7],[230,-3.7,-1],[332,1.4,3.5],[453,4,2.5],
+    [551,-1,-2],[628,1.2,4.5],[731,2,-2],[805,-4,-3],[914,0,2],
+    [1008,1,0],[1114,-2,-4.4],[1236,-4,-2],[1320,0,-1.8],
+    [1442,3.6,4.2],[1545,2,-1.7],[1650,-3.4,-4.2],[1760,-1.8,1],
+    [1860,4,4.5],[1960,3.4,3],[2081,1.3,-2],[2190,-4.1,-3.2],
+    [2315,-1.5,1.5],[2421,2.5,4],[2520,1.5,0],[2631,-1,-3],
+    [2720,-3.7,-4.1],[2830,-1,1],[2932,3.5,3],[3035,1.5,2.8],[3131,4,3]
+  ];
+  function makeItems(length,reverse){
+    const items=[];
+    function add(type,d,x,id=0){
+      items.push({type,d:reverse?length-d:d,x:reverse?-x:x,id,taken:false});
+    }
+    for(const [d,x,a] of lines){
+      const gap=d===1442?7.5:13;
+      for(let i=-1;i<=1;i++)add('fish',d+gap*i,mix(x,a,(i+1)*.5));
+    }
+    for(const [d,x] of [[266,-2],[856,-3],[1281,-1],[1805,3],[2253,-2.7],[2757,-3],[3082,4]])add('pad',d,x);
+    for(const [d,x] of [[374,3.7],[1049,-1.1],[1870,3.6],[2583,-1.8],[2862,1.7]])add('ramp',d,x);
+    [[504,-4.7],[1408,-4.5],[2693,4.8]].forEach(([d,x],i)=>add('seven',d,x,i));
+    for(const [d,x] of [[202,3.5],[406,-2],[683,-3.2],[900,4.1],[1150,2.1],[1620,3.5],
+      [1764,-4.8],[2015,-3.5],[2165,2.5],[2380,-2.6],[2550,4.7],[2823,-5],[3030,-3.4]])add('yarn',d,x);
+    if(reverse)for(const [d,x] of [[136,-.3],[530,2.5],[756,4.6],[1083,3.7],[1677,-1.2],[2087,4.8],[2440,-3.3],[2930,-2.9]])add('yarn',d,x);
+    return items.sort((a,b)=>a.d-b.d);
+  }
+  function itemX(it,time){
+    return it.type==='yarn'?it.x+1.2*sin(it.d*2.7+time*1.85):it.x;
+  }
+  function vehicle(d,x){
+    return {d,x,v:0,vx:0,lift:0,pitch:0,roll:0,yaw:0,steer:0,bend:0,spin:0,air:0,boost:0,hit:0,wall:0,finish:0};
+  }
+  // Record a pose every 50 ms. Quantization keeps a whole run comfortably below 50 kB.
+  function sampleGhost(samples,time){
+    if(!samples || samples.length<10 || time<0)return;
+    const t=time*20,k=Math.floor(t)*5;
+    if(k+9>=samples.length)return;
+    const read=(i,s)=>mix(samples[k+i],samples[k+5+i],t%1)/s;
+    return {d:read(0,10),x:read(1,100),lift:read(2,100),yaw:read(3,100),pitch:read(4,100)};
+  }
+
+  class Race {
+    constructor(track,mode=0,ghost=null){
+      this.track=track;
+      this.event=events[mode];this.reverse=this.event.reverse;
+      this.length=track.length;this.mode=mode;
+      this.p=vehicle(0,0);
+      this.rivals=this.event.trial?[]:grid.map((driver,i)=>({
+        ...driver,...vehicle(30-10*(i>>1)-(i%2)*3,i%2?2.9:-2.9),index:i,
+        skill:1.035-i*.027,lock:0
+      }));
+      this.items=makeItems(this.length,this.reverse);
+      this.time=0;this.ticks=0;this.done=false;
+      this.rank=1+this.rivals.length;
+      this.charges=1;this.sevens=0;this.fish=0;
+      this.draft=0;this.slide=0;this.sliding=false;
+      this.pounces=0;this.drifts=0;this.biggestLeap=0;this.airtime=0;this.passes=0;
+      this.cool=0;this.streak=0;this.bestStreak=0;this.harvest=0;
+      this.zone=zone(this.forward(0));this.queue=[];this.tape=[0,0,0,0,0];
+      this.ghost=ghost;this.split=0;this.topSpeed=0;
+    }
+    forward(d){return this.reverse?this.length-d:d}
+    frame(d){return this.track.frame(d,this.reverse)}
+    bend(d){
+      const track=this.track;
+      const i=clamp(Math.round(this.forward(d)/track.gap),0,track.frames.length-1);
+      return track.frames[i].bend*(this.reverse?-1:1);
+    }
+    emit(type,value){
+      this.queue.push({type,value,time:this.time});
+    }
+    // Corner speed uses current and upcoming curvature. Brake before the tight tip in either direction.
+    limit(car,base){
+      let cap=base;
+      const s=car.d;
+      for(let n=0;n<=96;n+=12){
+        const k=abs(this.bend(s+n));
+        if(k<.009)continue;
+        cap=min(cap,sqrt(24/k+15*n));
+      }
+      return cap;
+    }
+    launch(car,duration,height){
+      car.air=car.flight=duration;car.height=height;
+    }
+    leap(car,dt){
+      if(car.air<=0)return;
+      car.air=max(0,car.air-dt);
+      const t=1-car.air/car.flight;
+      car.lift=4*t*(1-t)*car.height;
+      car.pitch=sin((1-t)*Math.PI*2-Math.PI)*.105;
+      if(car===this.p){
+        this.airtime+=dt;
+        if(!car.air){
+          this.biggestLeap=max(this.biggestLeap,car.flight);
+          this.emit('land',car.height);
+        }
+      }
+    }
+    pounce(){
+      const p=this.p;
+      if(this.done||p.air>.18||this.cool>0)return;
+      if(this.charges<1){this.emit('empty');return}
+      this.charges-=1;this.cool=1.37;this.pounces++;
+      p.boost=max(p.boost,1.34);p.v+=min(7,p.v*.24);
+      this.launch(p,.74,2.15);
+      this.emit('pounce');
+    }
+    refill(howMuch){
+      const old=this.charges;
+      this.charges=min(2,this.charges+howMuch);
+      if(Math.floor(old)<Math.floor(this.charges))this.emit('ready');
+    }
+    collect(dt){
+      const p=this.p;
+      for(const it of this.items){
+        if(it.taken || it.d<p.d-4)continue;
+        if(it.d>p.d+5)break;
+        const dx=abs(itemX(it,this.time)-p.x),dz=it.d-p.d;
+        switch(it.type){
+          case 'fish':
+          case 'seven': {
+            const lucky=it.type==='seven';
+            const radius=lucky?2.36:(p.boost>0?3.25:2.16);
+            if(dx>radius || abs(dz)>1.85)break;
+            it.taken=true;
+            if(lucky){
+              this.sevens++;this.emit('seven',this.sevens);
+              this.refill(1);
+              p.boost=max(p.boost,1.1);
+            }else{
+              this.fish++;this.streak++;
+              this.bestStreak=max(this.bestStreak,this.streak);
+              this.harvest=2.75;
+              this.refill(.103);
+              p.v=min(75,p.v+1.3);
+              this.emit('fish',this.streak);
+            }
+            break;
+          }
+          case 'pad':
+            if(dx<2.65 && abs(dz)<2.4 && p.lift<.62){
+              it.taken=true;p.boost=max(p.boost,1.27);this.emit('pad');
+            }
+            break;
+          case 'ramp':
+            if(dx<2.62 && abs(dz)<2.65 && p.air===0){
+              it.taken=true;this.launch(p,1.03,2.95);
+              p.boost=max(p.boost,1.16);this.refill(.26);this.emit('ramp');
+            }
+            break;
+          case 'yarn':
+            if(dx<1.74 && abs(dz)<1.9 && p.lift<1.24){
+              it.taken=true;
+              if(p.boost>.05){this.emit('swat');this.refill(.24)}
+              else if(p.hit<=0){
+                p.v*=.70;p.hit=.64;p.vx+=p.x>it.x?5:-5;
+                this.streak=0;this.slide=0;this.emit('yarn');
+              }
+            }
+            break;
+        }
+      }
+    }
+    // Steering is continuous across the width. Curvature pushes the car outwards;
+    // cutting inside reduces true distance travelled. The rail always returns the car.
+    drive(dt,control){
+      const p=this.p;
+      p.steer=damp(p.steer,control.steer,13.5,dt);
+      const turn=this.bend(p.d);
+      p.bend=damp(p.bend,turn,10,dt);
+      const accel=p.boost>0;
+      const pace=this.limit(p,(this.reverse?56:52)+(accel?17:0));
+      const edge=clamp((abs(p.x)-6.24)/1.11);
+      const target=(control.brake?min(pace,23):pace)*(1-.34*edge);
+      const gain=p.v<target?(p.v<17?21:accel?28:11.8):(control.brake?33:19);
+      p.v+=clamp(target-p.v,-gain*dt,gain*dt);
+      const pull=clamp(p.bend*p.v*p.v*.154,-6.2,6.2);
+      const authority=clamp(p.v/16,.08,1)*(p.air?.75:1);
+      const side=p.steer*(11.6+p.v*.021)-pull;
+      p.vx=damp(p.vx,side*authority,p.air?4.9:8.9,dt);
+      p.x+=p.vx*dt;
+      if(abs(p.x)>EDGE){
+        p.x=sign(p.x)*EDGE;
+        p.vx=-sign(p.x)*2.5;
+        if(p.wall<=0){
+          p.wall=.78;p.v*=.864;
+          this.streak=0;this.slide=0;this.emit('rail',sign(p.x));
+        }
+      }
+      const sliding=abs(p.steer)>.46 && p.bend*p.steer>.0016 && p.wall<=0 && !p.air && p.v>16;
+      if(sliding){
+        this.slide+=dt;
+        if(this.slide>=.335&&!this.sliding){
+          this.sliding=true;this.emit('drift');
+        }
+      }else{
+        if(this.sliding && p.wall<=0 && p.hit<=0){
+          this.drifts++;p.boost=max(p.boost,min(.94,.27+this.slide*.35));
+          this.refill(min(.48,.15+this.slide*.18));this.emit('release');
+        }
+        this.sliding=false;this.slide=0;
+      }
+      p.yaw=damp(p.yaw,clamp(-p.vx*.013-p.steer*(this.sliding?.198:.059),-.35,.35),9,dt);
+      p.roll=damp(p.roll,p.steer*.048+clamp(p.bend*2,-.035,.035),9,dt);
+      const dist=p.v*dt*(1-.037*abs(p.steer))/clamp(1-turn*p.x,.795,1.205);
+      p.d+=dist;p.spin+=p.v*dt;
+      this.topSpeed=max(this.topSpeed,p.v);
+      this.leap(p,dt);
+      this.collect(dt);
+      if(this.harvest<=0)this.streak=0;
+      this.harvest-=dt;
+      for(const k of ['boost','wall','hit'])p[k]=max(0,p[k]-dt);
+      this.cool=max(0,this.cool-dt);
+    }
+    opponents(dt){
+      const p=this.p, hard=this.reverse;
+      let drafting=false,ahead=0;
+      for(const car of this.rivals){
+        const i=car.index,t=this.time;
+        const turn=this.bend(car.d),look=this.bend(car.d+28);
+        const chicane=sin(car.d*.012+i*2.438);
+        let aim=clamp(look*260,-3.1,3.1)+2.1*chicane+(i%2?.81:-.81);
+        // Pick a clean lane to pass slower traffic.
+        for(const other of this.rivals){
+          if(other!==car && other.d>=car.d && other.d-car.d<12 && abs(other.x-aim)<2.45){
+            aim=other.x+(other.x<car.x?2.8:-2.8);
+          }
+        }
+        if(p.d>car.d && p.d-car.d<8 && abs(p.x-aim)<2.64)aim=p.x+(p.x<car.x?2.9:-2.9);
+        aim=clamp(aim,-5.7,5.7);
+        car.vx=damp(car.vx,clamp((aim-car.x)*2.55,-7.8,7.8),5,dt);
+        car.x=clamp(car.x+car.vx*dt,-6.68,6.68);
+        // A modest tow for trailers keeps a pack together; nobody teleports.
+        const tow=clamp((p.d-car.d)*.067,-3.6,5.0);
+        const burst=(sin(car.d*.014+i*7.8)>.765&&t>3)||car.air>0;
+        const pace=(hard?64:56.7)*car.skill + (burst?8:0) + (t<5?4:0) + tow + 1.45*sin(t*1.2+i);
+        const target=this.limit(car,pace);
+        const gain=car.v<target?(t<2.7?23.4-i*.66:12.8+i*.32):20;
+        car.v+=clamp(target-car.v,-gain*dt,gain*dt);
+        car.steer=clamp(car.vx*.088+look*30,-1,1);
+        car.yaw=-car.vx*.017-car.steer*.063;car.roll=car.steer*.045;
+        car.boost=burst?.5:0;
+        car.d+=dt*car.v/clamp(1-car.x*turn,.85,1.15);
+        if(!car.air && car.d<(this.length-90)){
+          const ramp=this.items.find(o=>o.type==='ramp'&&o.d>=car.d&&o.d<car.d+1);
+          if(ramp && abs(car.x-ramp.x)<2.5)this.launch(car,1.03,2.95);
+        }
+        car.spin+=car.v*dt;car.lock=max(0,car.lock-dt);
+        this.leap(car,dt);
+        if(!car.finish&&car.d>=this.length)car.finish=t;
+        const dz=car.d-p.d,dx=car.x-p.x;
+        if(dz>0)ahead++;
+        if(dz>3.35 && dz<19 && abs(dx)<2.12)drafting=true;
+        if(abs(dz)<3.13 && abs(dx)<2.01 && p.lift<1.45 && !car.lock){
+          const s=sign(dx)||1;
+          if(p.boost>.01){
+            car.x=clamp(car.x+s*1.31,-6.55,6.55);car.v*=.91;
+            this.emit('pass');
+          }else{
+            p.x=clamp(p.x-s*.44,-EDGE,EDGE);
+            p.vx-=s*5;car.x=clamp(car.x+s*.64,-6.65,6.65);
+            if(dz>1.4)p.v*=.932;
+            this.emit('tap',-s);
+          }
+          car.lock=.66;
+        }
+      }
+      if(drafting&&!p.air){
+        const old=this.draft;
+        this.draft=min(1,this.draft+dt*1.6);
+        this.refill(dt*.23);
+        if(old<1&&this.draft===1){this.emit('tow');p.boost=max(p.boost,.69)}
+      }else this.draft=max(0,this.draft-3.7*dt);
+      if(this.rank>ahead+1){this.passes++;this.emit('overtake',ahead+1)}
+      this.rank=ahead+1;
+    }
+    step(control){
+      if(this.done)return;
+      const p=this.p,prev=p.d;
+      this.time=++this.ticks*STEP;
+      if(control.pounce)this.pounce();
+      this.drive(STEP,control);
+      this.opponents(STEP);
+      const next=zone(this.forward(p.d));
+      if(this.zone!==next){this.zone=next;this.emit('zone',next)}
+      if(this.ticks%6===0){
+        this.tape.push(Math.round(p.d*10),Math.round(p.x*100),Math.round(p.lift*100),Math.round(p.yaw*100),Math.round(p.pitch*100));
+      }
+      if(p.d>=this.length){
+        this.done=true;
+        this.time-=STEP*(p.d-this.length)/max(.001,p.d-prev);
+        p.d=this.length;
+        this.emit('finish');
+      }
+    }
+  }
+  Object.assign(GP,{Race,STEP,HALF,EDGE,events,drivers:grid,districts,itemX,zone,sampleGhost});
+})();

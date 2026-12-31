@@ -1,0 +1,274 @@
+/* Camera, scene and render budget. No game logic depends on frame rate. */
+(() => {
+  'use strict';
+  const GP=KimiGP;
+  const {T,V,TAU,clamp,mix,damp,ease,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,fish,check,lit}=GP;
+  const {PI,sin,cos,sqrt,max,min,abs,atan,tan}=Math;
+  const rad=PI/180;
+  const origin=V(),up=V(0,1,0);
+  // A simpler, single-draw car for distant racers and the transparent ghost.
+  function distant(specIndex,ghost=false){
+    const spec=GP.liveries[specIndex],b=new Batch();
+    b.box(spec.body,0,.383,.042,1.386,.485,2.618);
+    b.box(spec.nose,0,.247,-1.521,.447,.262,.686);
+    b.box(spec.trim,0,.213,-1.731,1.887,.159,.258);
+    b.box(0x282231,0,.24,1.49,.955,.334,.34);
+    for(const s of [-1,1]){
+      for(const z of [-1.034,1.122])b.cylinder(0x26232a,s*.898,.409,z,.422,.431,.422,10,0,0,PI/2);
+      b.cylinder(spec.head,s*.411,1.746,.05,.229,.491,.054,5,0,0,-s*.315);
+      b.box(spec.body,s*.613,.722,1.485,.12,.467,.15);
+    }
+    b.oval(spec.head,0,1.195,.052,.564,.528,.521,true);
+    b.box(spec.body,0,.966,1.512,1.831,.299,.311);
+    b.box(spec.trim,0,1.114,1.512,1.814,.063,.306);
+    b.box(spec.trim,0,.946,1.673,.749,.113,.03);
+    const low=b.send(group(),ghost?new T.MeshBasicMaterial({color:0x7dfcf1,transparent:true,opacity:.37,depthWrite:false}):GP.cityMat,false);
+    if(ghost)low.renderOrder=30;
+    return low;
+  }
+
+  class View{
+    constructor(canvas,track,compact){
+      this.track=track;
+      this.canvas=canvas;
+      this.compact=compact;
+      this.reduced=false;
+      this.factor=1;
+      this.scene=new T.Scene();
+      const renderer=this.renderer=new T.WebGLRenderer({
+        canvas,antialias:true,alpha:false,powerPreference:'high-performance'
+      });
+      renderer.shadowMap.type=T.PCFShadowMap;
+      renderer.shadowMap.enabled=true;
+      const camera=this.camera=new T.PerspectiveCamera(53,1,.119,2200);
+      this.env=GP.atmosphere(this.scene,!compact);
+      const city=group(this.scene);
+      this.updates=[];this.cells=[];
+      const landscape=[
+        ['hills',1000],['markers',200],['bridge',690],['terrain',390],['foliage',220],
+        ['tunnel',375],['homes',282],['cable',241],['downtown',662],['china',325],
+        ['harbor',421],['circus',535],['boats',492],['crowds',161],['birds',543]
+      ];
+      this.buildings={};
+      for(const [name,depth] of landscape){
+        const part=group(city);
+        const tick=GP[name](part,track);
+        this.buildings[name]=part;
+        if(tick)this.updates.push(tick);
+        this.limitVisibility(part,depth,name);
+      }
+      const circuit=group(city);
+      this.road=GP.road(circuit,track);
+      this.limitVisibility(circuit,440,'road');
+      this.vista=GP.paddock(this.scene);
+      this.player=group(this.scene);
+      this.skin=-1;this.garage=new Map();
+      this.setSkin(0);
+      this.entrants=group(this.scene);
+      this.rivals=[];
+      this.ghost=distant(0,true);this.entrants.add(this.ghost);
+      this.items=GP.makeItemsView(this.entrants,track);
+      this.fx=GP.makeEffects(this.entrants);
+      this.poseTime=0;
+      this.mood=0;
+      this.twitch=0;this.jumpKick=0;this.yawOffset=0;
+      this.spin=0;
+      this.resize();
+    }
+    limitVisibility(root,distance,name){
+      root.updateWorldMatrix(true,true);
+      root.traverse(o=>{
+        if(!o.isMesh||!o.frustumCulled)return;
+        const geo=o.isInstancedMesh?o:o.geometry;
+        if(!geo.boundingSphere)geo.computeBoundingSphere();
+        const s=geo.boundingSphere.clone().applyMatrix4(o.matrixWorld);
+        this.cells.push({o,center:s.center,r:s.radius,distance,name});
+      });
+    }
+    setSkin(index){
+      if(this.skin===index)return;
+      if(this.driver)this.driver.root.removeFromParent();
+      this.skin=index;
+      if(!this.garage.has(index)){
+        const car=GP.createCar(index,'77');
+        car.jets=GP.jets(car.body);
+        this.garage.set(index,car);
+      }
+      this.driver=this.garage.get(index);
+      this.player.add(this.driver.root);
+    }
+    setDusk(value){
+      if(this.mood===value)return;
+      this.mood=value;this.env.setDusk(value);
+    }
+    resize(){
+      const w=max(1,this.canvas.clientWidth),h=max(1,this.canvas.clientHeight);
+      const maxPixels=this.compact?1330000:2550000;
+      const density=min(devicePixelRatio||1,this.compact?1.7:2,sqrt(maxPixels/(w*h)))*this.factor;
+      this.width=w;this.height=h;
+      this.camera.aspect=w/h;
+      this.renderer.setSize(Math.round(w*density),Math.round(h*density),false);
+      this.camera.updateProjectionMatrix();
+    }
+    setQuality(factor){
+      if(this.factor===factor)return;
+      this.factor=factor;
+      this.resize();
+      this.renderer.shadowMap.enabled=factor>.65;
+    }
+    reset(race){
+      this.setDusk(race.reverse?1:0);
+      this.fx.reset();this.items.reset(race);
+      if(!this.rivals.length&&race.rivals.length){
+        for(const other of race.rivals){
+          const car=GP.createCar(other.paint,other.number,false);
+          car.jets=GP.jets(car.body);
+          car.low=distant(other.paint);
+          this.rivals.push(car);this.entrants.add(car.root,car.low);
+        }
+      }
+      this.twitch=this.jumpKick=this.yawOffset=this.spin=0;
+      this.level=0;
+    }
+    draw(clock,pos,dir,hero){
+      const camera=this.camera;
+      const low=this.factor<.79;
+      this.env.update(clock,camera,pos,dir,hero);
+      this.scene.fog.near=hero?150:31;
+      this.scene.fog.far=hero?695:low?348:535;
+      for(const update of this.updates)update(clock);
+      for(const {o,center,r,distance,name} of this.cells){
+        const maxD=hero?distance:low&&distance<610?distance*.74:distance;
+        const delta=center.distanceToSquared(camera.position);
+        o.visible=delta<(maxD+r)*(maxD+r);
+      }
+      camera.updateProjectionMatrix();
+      this.renderer.render(this.scene,camera);
+    }
+    menu(clock,angle=0,pet=0,garage=false){
+      const t=this.reduced?0:clock;
+      const camera=this.camera,a=camera.aspect,root=this.vista;
+      const narrow=a<.99;
+      this.entrants.visible=false;this.vista.visible=true;
+      root.position.set(68,14,364);
+      root.rotation.y=-.242+.018*sin(t*.273);
+      root.updateWorldMatrix(true,false);
+      if(this.player.parent!==root)root.add(this.player);
+      this.player.position.set(0,0,0);
+      this.player.rotation.set(0,2.26+sin(t*.27)*.063+angle,0);
+      this.driver.root.rotation.set(0,0,0);
+      const blink=max(0,1-abs(((clock+.4)%4.36)-2.19)*13);
+      this.driver.pose(t,.19,.148+sin(t*.72)*.14,.492+.127*sin(t*.729),pet*.125,0,.014*sin(t*.43),max(blink,pet));
+      this.driver.head.rotation.z-=pet*.26;
+      this.driver.jets(0,0);
+      // Keep the car's entire silhouette in view beside the controls, or above them on a phone.
+      const span=8.06;
+      const width=narrow?max(5.17,8.10*a):max(span,4.45*a);
+      const distance=narrow?6.364:5.847;
+      const off=narrow?0:width*.194;
+      const eye=narrow?2.16:1.877;
+      const focalY=narrow?1.04:1.021;
+      camera.fov=2*atan(width/(2*a*distance))/rad;
+      camera.position.copy(root.localToWorld(V(-off,eye,distance)));
+      const target=root.localToWorld(V(-off,focalY,0));
+      camera.up.copy(up);camera.lookAt(target);
+      camera.clearViewOffset();
+      if(narrow){
+        camera.setViewOffset(this.width,this.height,0,this.height*(.177+clamp((a-.48)*4)*.04+(garage?.01:0)),this.width,this.height);
+      }
+      this.draw(t,root.position,V(0,0,-1),true);
+    }
+    renderRace(race,clock,dt,lights,after,tokens,lookBack=false){
+      const {player,driver,track,camera}=this;
+      const p=race.p,rev=race.reverse,t=this.reduced?0:clock;
+      if(player.parent!==this.scene)this.scene.add(player);
+      this.entrants.visible=true;this.vista.visible=false;
+      this.road.lamps(rev,lights);
+      camera.clearViewOffset();
+      const finishStep=clamp(after/1.58);
+      const coast=race.done?27*(1-Math.exp(-after*1.645)):0;
+      const d=p.d+coast;
+      const q=track.place(player,d,p.x*(1-finishStep*.59),.026,rev);
+      for(const e of tokens){
+        if(e.type==='land')this.jumpKick=.143;
+        if(e.type==='rail'||e.type==='tap')this.twitch=.096*e.value;
+        if(e.type==='yarn')this.twitch=.143;
+      }
+      this.twitch=damp(this.twitch,0,10,dt);this.jumpKick=damp(this.jumpKick,0,9,dt);
+      this.level=damp(this.level,(!race.done && p.boost>0)?1:0,10,dt);
+      const k=this.reduced?0:this.level;
+      const turn=p.steer*(1-finishStep);
+      const lift=p.lift*clamp(1-after*3.4);
+      const yaw=p.yaw*(1-finishStep);
+      driver.root.rotation.y=yaw;
+      driver.pose(t,p.spin+coast,turn,-turn*.245+finishStep*.223,lift,p.pitch*(1-finishStep),p.roll,0);
+      driver.jets(clock,race.done?0:this.level);
+      for(let i=0;i<this.rivals.length;i++){
+        const r=race.rivals[i],other=this.rivals[i];
+        other.root.visible=other.low.visible=false;
+        if(!r)continue;
+        const gap=r.d-p.d;
+        if(gap>234||gap< -64)continue;
+        const close=Math.abs(gap)<(this.factor<.76?24:51);
+        const o=close?other.root:other.low;
+        o.visible=true;
+        track.place(o,r.d+coast,r.x,.023+(close?0:r.lift),rev);
+        o.rotateY(r.yaw);
+        if(close){
+          other.pose(t+i,r.spin+coast,r.steer,-r.steer*.16,r.lift,r.pitch,r.roll);
+          other.jets(clock,r.boost>0?.699:0);
+        }
+      }
+      const ghost=GP.sampleGhost(race.ghost,race.time);
+      this.ghost.visible=!!ghost&&!race.done&&abs(ghost.d-p.d)<174;
+      if(this.ghost.visible){
+        track.place(this.ghost,ghost.d,ghost.x,.032+ghost.lift,rev);
+        this.ghost.rotateY(ghost.yaw);this.ghost.rotateX(ghost.pitch);
+        this.ghost.material.opacity=.348*clamp((Math.hypot(ghost.d-p.d,ghost.x-p.x)-1.251)*.32);
+      }
+      this.items.update(race,t,dt);
+      const aspect=camera.aspect,portrait=aspect<1;
+      const intro=lights>=0?1:1-ease(clamp(race.time/.711));
+      const speed=clamp(p.v/54);
+      const standard=portrait?min(83,58+(1-aspect)*32):max(47,54-(aspect-1.785)*6);
+      const fov=standard+(this.reduced?3:4.03*speed+4.187*k);
+      const rear=lookBack?-1:1;
+      const range=(portrait?8.341:6.928)+intro*2.144;
+      const follow=portrait?.978:.922;
+      const turnView=track.frame(d+6*rear,rev).dir;
+      const dir=q.dir.clone().lerp(turnView,.385).normalize();
+      const side=V(-dir.z,0,dir.x).normalize();
+      const eyeHeight=(portrait?4.77:3.621)+intro*.63+lift*.548;
+      const focus=lensTarget(aspect);
+      const look=player.position.clone().addScaledVector(dir,7.76*rear).addScaledVector(side,-p.x*(1-follow));
+      look.y+=focus+intro*1.224+lift*.739;
+      camera.position.copy(player.position).addScaledVector(dir,-range*rear);
+      camera.position.y+=eyeHeight;
+      camera.position.addScaledVector(side,-p.x*(1-follow)*.761);
+      if(!this.reduced){
+        camera.position.addScaledVector(side,this.twitch+turn*-.22);
+        camera.position.y-=this.jumpKick;
+      }
+      if(race.done&&!this.reduced){
+        const swing=ease(clamp((after-.44)/1.41));
+        const theta=swing*2.65;
+        camera.position.copy(player.position).addScaledVector(dir,-mix(range,5.156,swing)*cos(theta));
+        camera.position.addScaledVector(side,-sin(theta)*min(4.24,7.872-abs(player.position.clone().sub(q.pos).dot(side))));
+        camera.position.y+=mix(eyeHeight,1.87,swing);
+        look.lerp(player.position.clone().add(V(0,1.04,0)),swing);
+      }
+      camera.up.copy(up).lerp(q.up,this.reduced?0:.223);
+      camera.lookAt(look);
+      if(!this.reduced)camera.rotateZ(.012*turn+.01*k*turn);
+      const reveal=ease(clamp((after-1.36)/.64));
+      if(reveal>0)camera.setViewOffset(this.width,this.height,
+        portrait?0:-this.width*.185*reveal,portrait?this.height*.214*reveal:0,this.width,this.height);
+      const finishFov=portrait?2*atan(max(5.35,7.5*aspect)/(2*aspect*5.6))/rad:max(36,48-(aspect-1.5)*13);
+      camera.fov=mix(fov,finishFov,ease(finishStep));
+      this.fx.update(race,camera,clock,dt,tokens,this.reduced);
+      this.draw(t,player.position,q.dir,false);
+    }
+  }
+  function lensTarget(a){return a<1?.981:1.046}
+  GP.View=View;
+})();

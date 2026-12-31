@@ -65,23 +65,38 @@
     return map;
   }
   function railMap(){
-    const map=texture(2048,128,(c,w,h)=>{
-      c.fillStyle=cream;c.fillRect(0,0,w,h);
-      c.fillStyle=seafoam;c.fillRect(0,0,512,h);
-      c.fillStyle=chocolate;c.fillRect(1024,0,512,h);
-      for(let i=0;i<4;i++){
-        const x=512*i;
-        if(i%2===0){
-          wordmark(c,x+254,64,276,i?cream:chocolate);
-          for(const j of [-1,1])paw(c,x+254+j*205,64,34,i?seafoam:cream);
-        }else if(i===1){
-          c.fillStyle=chocolate;c.font='italic 1000 69px "DM Sans",sans-serif';c.textAlign='center';
-          c.fillText('BAY RUSH',x+256,90,387);
-        }else{
-          check(c,x,0,512,h,4,chocolate,cream);
+    const map=texture(4096,256,(c,w,h)=>{
+      // One atlas, two rows. The walls can change sponsors without extra draw calls.
+      const honey='#f0b650',pink='#efa2af';
+      const panels=[
+        [seafoam,'Kimi'],[cream,'GRAND PRIX'],[chocolate,'Kimi'],[cream,'checks'],
+        [honey,'FETCH!'],[chocolate,'stripes'],[cream,'Kimi'],[seafoam,'checks'],
+        [chocolate,'Kimi'],[seafoam,'PURR POWER'],[cream,'stripes'],[pink,'checks'],
+        [cream,'Kimi'],[chocolate,'SIX FRECKLES'],[seafoam,'Kimi'],[chocolate,'checks']
+      ];
+      panels.forEach(([bg,name],i)=>{
+        c.save();c.translate((i%8)*512,i>7?128:0);
+        const ink=bg===chocolate?cream:chocolate;
+        c.fillStyle=bg;c.fillRect(0,0,512,128);
+        switch(name){
+          case 'Kimi':
+            wordmark(c,254,64,276,ink);
+            for(const j of [-1,1])paw(c,254+j*205,64,34,bg===seafoam?cream:seafoam);
+            break;
+          case 'checks':check(c,0,0,512,128,4,ink,bg);break;
+          case 'stripes':
+            for(let j=0;j<3;j++)GP.cheek(c,19+j*163,16,144,ink);
+            break;
+          default:
+            c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle';
+            c.translate(256,65);c.transform(1,0,-.145,1,0,0);
+            c.font='1000 78px "DM Sans",sans-serif';
+            c.fillText(name,0,0,444);
         }
-      }
-      c.fillStyle='rgba(41,28,24,.28)';c.fillRect(0,0,w,7);c.fillRect(0,114,w,14);
+        c.restore();
+      });
+      c.fillStyle='rgba(41,28,24,.25)';
+      for(const y of [0,128]){c.fillRect(0,y,w,7);c.fillRect(0,y+114,w,14)}
     });
     map.wrapS=T.RepeatWrapping;
     return map;
@@ -146,7 +161,7 @@
   }
   function road(parent,track){
     const map=asphalt();
-    const tarmac=new T.MeshLambertMaterial({map,vertexColors:true});
+    const tarmac=new T.MeshPhongMaterial({map,vertexColors:true,color:0xfaf9ff,specular:0x4c4a50,shininess:15});
     const boards=new T.MeshLambertMaterial({map:railMap(),side:T.DoubleSide});
     const curb=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
     const start=-145,end=track.length+145;
@@ -160,7 +175,10 @@
         const d=mix(d0,d1,v);
         pt.v=d/35.12;
         const inside=clamp(min(d-617,773-d)/12);
-        pt.tint=blend(0xffffff,0x687492,inside);
+        const lamp=.5+.5*cos((d-620)*PI/5.75);
+        pt.tint=blend(0xffffff,blend(0x646884,0x8dacc5,lamp*lamp),inside);
+        const shade=1-.164*clamp((abs(u-.5)-.405)*11);
+        pt.tint.multiplyScalar(shade);
         return pt;
       });
       const rd=mesh(p,surface,tarmac);rd.castShadow=false;
@@ -168,7 +186,9 @@
         const wall=grid(1,slices,(u,v,i,j)=>{
           const q=frames[j],d=mix(d0,d1,v);
           const pt=q.pos.clone().addScaledVector(q.right,s*barrier).addScaledVector(q.up,u*.94-.06);
-          pt.u=-d/17.2*s;pt.v=u;return pt;
+          pt.u=-d/34.4*s;
+          const row=(Math.floor(d0/152)+(s>0?1:0))&1;
+          pt.v=row*.5+.009+u*.482;return pt;
         });
         mesh(p,wall,boards);
         const shape=[

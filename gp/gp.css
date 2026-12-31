@@ -157,9 +157,9 @@
 .eyebrow { font-size:1.08em;font-weight:950;letter-spacing:.17em;text-transform:uppercase;margin-bottom:1em }
 #paint-note,#result-note { font-size:1.2em;font-weight:620;color:var(--chestnut);letter-spacing:-.022em;text-wrap:balance;margin-top:1em }
 #paint-note { min-height:2.5em }
-#paint-options { display:flex;gap:1.13em;margin:1.8em 0 3.3em;justify-content:center }
+#paint-options { display:flex;gap:1.06em;margin:1.8em 0 3.3em;justify-content:center }
 #paint-options button {
-  width:4.73em;height:4.73em;border:var(--outline);
+  width:3.89em;height:3.89em;border:var(--outline);
   background:linear-gradient(131deg,var(--base) 0% 53%,var(--trim) 53.5% 68%,var(--accent) 68.5%);
   border-radius:50%;position:relative;
 }
@@ -348,3 +348,61 @@
   .gp *,.gp *::before,.gp *::after { animation-duration:0s !important;transition:none !important }
 }
 .gp.reduced *,.gp.reduced *::before,.gp.reduced *::after { animation-duration:0s !important;transition:none !important }
+
+/* Nine illustrated viewpoints along the cheek. */
+#tour { gap:.51em;width:auto;padding:0 1.1em;border-radius:99px;letter-spacing:-.034em;font-weight:830 }
+#tour canvas { width:1.58em;height:auto }
+#tour-menu { display:flex;align-items:center;flex-direction:column }
+#tour-map { position:relative;width:93%;margin:.5em auto .7em }
+#tour-map canvas { display:block;width:100% }
+#tour-map button {
+  position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:12.4%;aspect-ratio:1;
+  border-radius:50%;outline-offset:1px;
+}
+#tour-map button::after {
+  content:"";display:block;width:39%;aspect-ratio:1;border-radius:50%;background:var(--iris);
+  border:.18em solid var(--sable);box-shadow:0 0 0 .12em var(--milk);
+  transition:transform .17s var(--spring);
+}
+#tour-map button:hover::after { background:var(--ear);transform:scale(1.3) }
+#tour-map button[aria-pressed="true"]::after {
+  background:var(--honey);transform:scale(1.48);box-shadow:0 0 0 .09em var(--milk),0 0 0 .185em var(--sable);
+}
+#tour-menu .events { margin:0 }
+#stop-count { color:var(--chestnut);text-transform:uppercase;font-size:1.05em;font-weight:880;letter-spacing:.145em;margin-bottom:.31em }
+#stop-title { font-size:2.45em }
+#stop-desc { max-width:23em;min-height:3.1em;font-size:1.32em;line-height:1.31;margin:.65em auto 1.09em;font-weight:600;letter-spacing:-.023em;text-wrap:balance }
+@media (max-height:550px) and (orientation:landscape) {
+  #tour-menu { margin-top:2.35em }
+  #tour-map { width:83%;margin:.2em auto }
+  #stop-desc { font-size:1.54em;min-height:3.85em;margin:.52em auto .66em }
+  #drive-tour { font-size:2em }
+  #back-tour { margin-top:.56em }
+}
+@media (max-aspect-ratio:99/100){
+  #tour-map { width:65%;margin:0 auto }
+  #tour-menu .eyebrow { font-size:1.01em;margin-bottom:.28em }
+  #tour-menu .events { margin-top:.16em }
+  #stop-title { font-size:2.24em;margin:0 }
+  #stop-count { font-size:.96em;margin-bottom:.15em }
+  #stop-desc { font-size:1.265em;min-height:2.8em;margin:.43em auto .54em }
+  #drive-tour { font-size:1.72em;min-height:2.33em }
+  #back-tour { font-size:1.24em;margin-top:.48em;padding:.35em 0 }
+  #tour { padding:0 .85em }
+  #tour-map button::after { width:56% }
+}
+@media (max-width:375px) {
+  #tour { gap:.36em;font-size:13px;padding:0 .76em }
+}
+
+#tour-map #hidden-stop {
+  color:var(--sable);background:var(--ear);border:var(--outline);
+  animation:discover .45s var(--spring) both;
+}
+#tour-map #hidden-stop::after { display:none }
+#hidden-stop .glyph { width:60%;height:60% }
+#tour-map #hidden-stop[aria-pressed="true"] { background:var(--honey) }
+@keyframes discover {
+  0% { transform:translate(-50%,-50%) rotate(-35deg) scale(0) }
+  65% { transform:translate(-50%,-50%) rotate(15deg) scale(1.34) }
+}

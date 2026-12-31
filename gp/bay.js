@@ -153,10 +153,10 @@
     map.near=.5;map.far=245;
     function setDusk(mood){
       dusk.value=mood;
-      scene.fog.color.copy(blend(0xcce3e7,0xffc9aa,mood));
+      scene.fog.color.copy(blend(0xc6dfea,0xffc5a4,mood));
       ambient.color.copy(blend(0xfffaff,0xd5ccff,mood));
       ambient.groundColor.copy(blend(0xf1c3af,0xf4a785,mood));
-      ambient.intensity=mix(1.58,1.39,mood);
+      ambient.intensity=mix(1.55,1.348,mood);
       key.color.copy(blend(0xffeed2,0xffb674,mood));key.intensity=mix(2.08,2.48,mood);
       edge.color.copy(blend(0xb8e4ff,0xcbb2ff,mood));edge.intensity=.54;
       sun.value.set(mix(.35,-.97,mood),mix(.43,.109,mood),mix(-.85,.17,mood)).normalize();
@@ -200,13 +200,16 @@
     ];
     for(const [x0,z0,x1,z1,low,high,col] of ridges){
       const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz);
-      const strips=Math.floor(len/28);
-      const heights=Array.from({length:strips+1},(_,i)=>mix(low,high,.35+.24*sin(i*.76)+.18*cos(i*.25)+rand()*.36));
-      const geometry=grid(strips,4,(u,v,i)=>{
-        const out=(v-.5)*203+rand()*17;
-        const h=sin(v*PI)**1.42*heights[i]-6;
+      const strips=Math.floor(len/12);
+      // Broad, undulating ridgelines with smaller folds cascading down to the bay.
+      const phase=rand()*TAU;
+      const heights=Array.from({length:strips+1},(_,i)=>mix(low,high,
+        .422+.256*sin(i*.223+phase)+.169*cos(i*.109)+.112*cos(i*.37)+rand()*.059));
+      const geometry=grid(strips,8,(u,v,i)=>{
+        const out=(v-.5)*203+rand()*7+18*sin(phase+i*.38);
+        const h=sin(v*PI)**1.34*heights[i]+sin(v*TAU)*7*cos(i*.39)-6;
         const q=V(x0+u*dx-dz/len*out,h,z0+u*dz+dx/len*out);
-        q.tint=blend(col,0xb6c788,rand()*.26);
+        q.tint=blend(col,0xb5c882,rand()*.074+.15*sin(v*PI)**2);
         return q;
       },true);
       const ridge=mesh(parent,geometry,mat);

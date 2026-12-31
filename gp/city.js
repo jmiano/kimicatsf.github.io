@@ -188,7 +188,7 @@
     }
     return clock=>{
       for(const entry of cars){
-        entry.at=1950-(clock*9.1+entry.d-1579)%372;
+        entry.at=1950-((parent.userData.tourTime??clock)*9.1+entry.d-1579)%372;
         track.place(entry.car,entry.at,-14.25,.148);
       }
     };

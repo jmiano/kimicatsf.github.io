@@ -246,6 +246,7 @@
       switch(type){
         case 'ui':this.sweep(583,1220,.099,.095);this.hiss(820,240,.08,.152);break;
         case 'select':this.sweep(229,632,.15,.141,'triangle');this.hiss(1561,433,.16,.19);break;
+        case 'bell':this.effect(10.215,1.79,1.39,-.18);break;
         case 'pet':this.sample('purr');break;
         case 'light':this.sweep(704,702,.212,.234,'triangle');break;
         case 'go':this.sweep(1130,1170,.46,.257,'triangle');this.hiss(104,1868,.78,.53);break;

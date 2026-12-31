@@ -322,3 +322,150 @@
   }
   Object.assign(GP,{harbor,circus,boats});
 })();
+
+/* Telegraph Hill at the edge of the city, and a well-hidden nap out in the bay. */
+(() => {
+  'use strict';
+  const GP=KimiGP;
+  const {T,V,brand,TAU,random,Batch,group}=GP;
+  const {PI,cos,sin}=Math;
+  const {milk,iris,sable,pink,fawn}=brand;
+  const moss=0x5e8846,clay=0xb69b79,wood=0x715045;
+  function telegraph(parent){
+    const b=new Batch(),rand=random(2241);
+    b.at(221,0,362);
+    b.oval(0x73985a,0,-2,-1,112,54,103,true);
+    b.cylinder(0x786d5c,0,43.6,0,39.21,11.81,29.1,24);
+    b.cylinder(moss,0,49.04,0,27.22,2.44,27.25,24);
+    for(let i=0;i<130;i++){
+      const a=TAU*rand(),dist=23+rand()*70;
+      const x=cos(a)*dist,z=sin(a)*dist;
+      const y=49.6*(1-(dist/104)**2)**.5;
+      const k=4+rand()*5;
+      b.oval(i%2?0x468257:0x62864a,x,y,z,k,k*1.411,k);
+      b.oval(i%2?0x6ba457:0x799f4b,x,y+k*.556,z,k*.8,k*1.16,k*.842);
+    }
+    // Coit Tower, with fluted shaft and arched observation windows.
+    const stone=0xecdabb,cream=0xffefd1;
+    b.cylinder(stone,0,78,0,8.2,61,7.95,24);
+    for(let i=0;i<12;i++){
+      const a=i*TAU/12,x=sin(a),z=cos(a);
+      b.box(cream,x*7.951,76.57,z*7.951,2.87,43.2,.986,0,a);
+      b.box(0x978574,x*8.09,83.411,z*8.09,1.414,27.9,.97,0,a);
+      b.box(0x4c6064,x*7.871,103.041,z*7.871,2.52,4.921,.632,0,a);
+      b.cylinder(0x4c6064,x*7.871,105.389,z*7.871,1.241,.634,1.245,10,PI/2,a);
+    }
+    for(const y of [51,54,97,99,108,110])b.cylinder(cream,0,y,0,8.996,1.461,8.846,24);
+    b.cylinder(stone,0,110,0,8.23,3.42,7.87,24);
+    b.send(parent,GP.cityMat,false,false);
+  }
+  function rock(parent){
+    telegraph(parent);
+    const island=group(parent,296,-1,699);
+    island.rotation.y=-PI+.203;
+    const b=new Batch(),rand=random(7770);
+    b.oval(0x858584,0,-1,0,52,17.3,28,true);
+    for(let i=0;i<36;i++){
+      const angle=i*TAU/36;
+      b.oval(i%2?0x978976:0x756e69,44*cos(angle),1.2,24*sin(angle),5+rand()*4,4+rand()*4,5.2);
+    }
+    b.oval(moss,0,6.56,0,43,12.26,27,true);
+    // The long cellhouse, tiled chimneys and the white lighthouse.
+    b.box(clay,-6,18,0,47.3,9.57,18.54);
+    b.box(0x735749,-6,23.1,0,48.2,1.2,19.29);
+    for(const s of [-1,1]){
+      b.box(0xebc39f,-6,21.852,9.381*s,47.3,.509,.183);
+      for(let i=0;i<16;i++){
+        const x=-27.5+i*2.865;
+        b.box(0x535659,x,19.831,9.313*s,1.917,2.19,.108);
+        b.box(milk,x,19.831,9.374*s,.146,2.196,.12);
+        b.box(0x514c45,x,17.439,9.323*s,1.371,1.363,.109);
+      }
+    }
+    for(const x of [-26,-20,11.11])b.cylinder(wood,x,24.71,-6,1.051,4,.891,7);
+    b.box(0xeacc9c,23,14.96,-1.91,11.36,7.5,8.526);
+    b.box(0xae4832,23,18.71,-1.91,12.134,1.579,9.19);
+    b.cylinder(0xfaecd2,25,24.66,8,2.639,24.68,1.527,12);
+    b.cylinder(0x513d37,25,36.42,8,2.265,1.32,2.6,12);
+    b.cylinder(0xffcc59,25,38.43,8,1.669,3.01,1.663,12);
+    b.cylinder(0x903524,25,40.64,8,2.38,1.634,.183,12);
+    b.oval(0xffba44,25,41.632,8,.338);
+    for(let i=0;i<8;i++)b.cylinder(0x463f36,25+1.594*sin(i*PI/4),38.44,8,.104,3.23,.11,6);
+    for(let i=0;i<24;i++){
+      const a=i*TAU/24;
+      const x=33*cos(a),z=18*sin(a);
+      b.cylinder(wood,x,11.5,z,.407,6.32,.327,6);
+      b.oval(0x375e3e,x,15.6,z,2.56,3+rand()*2.7,2.603,true);
+      b.oval(0x51834d,x-.1,16.65,z+.31,2.061,3.71,1.96,true);
+    }
+    for(let i=0;i<126;i++){
+      const a=rand()*TAU,weight=.736+rand()*.252;
+      const x=43*cos(a)*weight,z=27*sin(a)*weight;
+      const y=6.56+12.26*Math.sqrt(1-weight*weight);
+      b.oval(i%2?0x588041:0x709a41,x,y,z,1.455+rand(),1.78+rand()*1.16,1.546);
+      for(let j=0;j<3;j++)b.oval(i%3?0xffc659:0xf8a0a9,x+rand()*2.41-1.2,y+2.092,z+rand(),.383);
+    }
+    b.send(island,GP.cityMat,false);
+    // Tucked paws, closed eyes, cheek marks and a striped tail.
+    const cat=group(island,-5,23.54,0);
+    const c=new Batch();
+    // Paint the Bengal rosettes directly on the round back, including its silhouette.
+    const coat=GP.texture(512,256,(ctx,w,h)=>{
+      ctx.fillStyle='#f5e0c0';ctx.fillRect(0,0,w,h);
+      for(let i=0;i<24;i++){
+        ctx.fillStyle='#a47958';
+        const x=i*w/24;
+        ctx.beginPath();ctx.ellipse(x,0,5+rand()*5,30+rand()*17,.069,0,TAU);ctx.fill();
+      }
+      for(let j=0;j<4;j++)for(let i=0;i<20;i++){
+        const x=i*w/20+rand()*7+(j%2)*10,y=59+26*j+rand()*7;
+        const angle=(rand()-.5)*1.3;
+        ctx.fillStyle='#b28262';
+        ctx.beginPath();ctx.ellipse(x,y,8.2,13,angle,0,TAU);ctx.fill();
+        ctx.fillStyle='#e1b688';
+        ctx.beginPath();ctx.ellipse(x+1.8,y-.6,5,8.1,angle,0,TAU);ctx.fill();
+      }
+    });
+    const back=GP.mesh(cat,new T.SphereGeometry(1,40,22),new T.MeshLambertMaterial({map:coat}),-3,2.9,-.613);
+    back.scale.set(12.821,6.416,7.018);back.castShadow=false;
+    c.oval(milk,6,4.594,2.736,7.286,5.744,5.161,true);
+    for(const [x,d] of [[4.41,1.37],[6,1.64],[7.59,1.37]]){
+      c.oval(0xbb906a,x,9.141,4.151,.426,.699,d,true);
+    }
+    for(const s of [-1,1]){
+      const x=6+3.289*s;
+      c.cylinder(milk,x,8.806,2.31,3.82,7.751,.326,5,0,-.101,-s*.326);
+      c.cylinder(pink,x+.529*s,9.392,3.94,2.148,4.168,.136,5,0,-.101,-s*.326);
+      c.beam(sable,6+1.48*s,5.026,7.615,6+2.634*s,4.524,7.726,.208,.258,true);
+      c.beam(sable,6+2.634*s,4.524,7.726,6+3.74*s,5.088,7.244,.208,.258,true);
+      c.oval(milk,x,1.156,6.054,2.571,1.776,2.514,true);
+      for(let j=0;j<3;j++)c.oval(fawn,x-.85+j*.84,.987,8.47,.097,.416,.131);
+      for(let j=0;j<2;j++)c.beam(sable,x,3.97-j*.472,7.335,6+7.321*s,4.21-j*1.16,6.03,.076,.076,true);
+      for(const [x,y] of [[1.1,4.02],[1.58,3.768],[1.09,3.509]])c.oval(sable,6+x*s,y,7.871,.129);
+      c.oval(milk,6+s*.59,2.995,7.391,1.106,.901,.647,true);
+    }
+    c.oval(pink,6,3.663,7.988,.696,.484,.376,true);
+    c.send(cat,GP.cityMat,false);
+    const mat=new T.MeshBasicMaterial({transparent:true,map:GP.radial('rgba(48,22,21,.67)','rgba(48,22,21,0)',.62),depthWrite:false});
+    for(const [x,z,w,h] of [[-3,0,29,17],[6,5,14,8]]){
+      const floor=GP.mesh(island,new T.PlaneGeometry(w,h),mat,x,23.716,z);
+      floor.rotation.x=-PI/2;
+      floor.castShadow=false;
+    }
+    const tail=new Batch();
+    for(let i=0;i<19;i++){
+      const angle=2.61+i*.121;
+      tail.oval(i<2||i%3===0?0x986441:0xe2bd89,-5+11.682*cos(angle),1.824-.016*i,-.31-8.135*sin(angle),1.959,1.736,1.637,true);
+    }
+    tail.send(island,GP.cityMat,false).position.y=23.41;
+    const beacon=group(island,25,38.4,8);
+    const glow=new T.Sprite(new T.SpriteMaterial({map:GP.radial('rgba(255,240,149,.91)','rgba(255,160,65,0)',.085),blending:T.AdditiveBlending,depthWrite:false}));
+    glow.position.z=1.976;beacon.add(glow);
+    return t=>{
+      cat.scale.y=1+.042*sin(t*2.107);
+      beacon.rotation.y=t*.863;
+      glow.scale.setScalar(7+6*Math.max(0,sin(t*.863))**5);
+    };
+  }
+  GP.rock=rock;
+})();

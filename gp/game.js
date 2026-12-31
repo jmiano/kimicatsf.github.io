@@ -8,13 +8,14 @@
   const icon=id=>'<svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-'+id+'"/></svg>';
   const profileKey='kimi.gp.v2',ghostKey=profileKey+'.trial';
   const introLength=3.32;
-  const colors=[0,8,7,9,10];
+  const colors=[0,8,7,9,10,11];
   const clues={
     0:'Kimi’s original race colors.',
     7:'Catch all three sevens in a single race.',
     8:'Complete your first race.',
     9:'Win Golden Hour at sunset.',
-    10:'Give Kimi one pet for every freckle.'
+    10:'Give Kimi one pet for every freckle.',
+    11:'Visit all nine tour stops. Then find a new paw on the map.'
   };
   const actions={
     ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
@@ -63,6 +64,7 @@
       this.course=GP.makeCourse();
       this.view=new GP.View(el('world'),this.course,this.touch);
       this.hud=new GP.HUD(el('hud'),this.course);
+      this.tour=new GP.Tour(this.hud.map,index=>this.visit(index),this.profile.unlocked.includes(11));
       this.clock=0;this.limit=0;this.phase='loading';this.mode=0;
       this.pointers=new Map();this.keys=new Set();this.pad=[];
       this.angle=this.pet=this.petCount=0;
@@ -106,6 +108,15 @@
       click('prev',()=>this.choose(-1));
       click('next',()=>this.choose(1));
       click('go',()=>this.start(),'select');
+      click('tour',()=>this.change(()=>{
+        if(this.profile.sfx&&this.profile.sound)this.sound.load('pit');
+        this.phaseTo('tour');
+        this.visit(this.mode===1?-1:0,true);
+      }),'select');
+      click('back-tour',()=>this.change(()=>this.home()));
+      click('prev-stop',()=>this.visit(this.tour.index-1),null);
+      click('next-stop',()=>this.visit(this.tour.index+1),null);
+      click('drive-tour',()=>this.start(),'select');
       click('again',()=>this.start(),'select');
       click('exit-results',()=>this.change(()=>this.home()));
       click('garage',()=>this.garage(),'select');
@@ -211,6 +222,24 @@
       });
       el('go').addEventListener('pointerenter',()=>this.primeMusic());
     }
+    visit(index,quiet=false){
+      const hidden=el('hidden-stop').hidden;
+      this.tour.select(index,this.course);
+      if(hidden&&!el('hidden-stop').hidden){
+        this.notice('A paw appeared on the map!');
+        this.sound.play('ready');
+      }
+      if(this.tour.index===9){
+        if(this.unlock(11)){
+          this.save();this.notice('Lighthouse paint unlocked!');
+        }
+        this.sound.play('pet');
+      }
+      if(!quiet)this.sound.play('ui');
+      if(this.tour.index===5)this.sound.play('bell');
+      if(this.tour.index===1)this.sound.play('pet');
+      this.dirty=true;
+    }
     primeMusic(){
       if(this.profile.music&&this.profile.sound)this.sound.prime(this.mode===1?'gold':'track');
       if(this.profile.sfx&&this.profile.sound)this.sound.prime('pit');
@@ -254,7 +283,10 @@
       const menu=phase==='home'||phase==='garage';
       document.body.dataset.phase=this.running?'race':phase;
       el('driving').hidden=!(this.running||phase==='post'||phase==='results');
-      el('home').hidden=!menu;el('event-menu').hidden=phase!=='home';
+      el('home').hidden=!menu&&phase!=='tour';
+      el('tour-menu').hidden=phase!=='tour';
+      el('tour').hidden=el('event-menu').hidden=phase!=='home';
+      el('pet').hidden=!menu;
       el('garage-menu').hidden=el('preview-note').hidden=phase!=='garage';
       el('hints').hidden=phase!=='home';
       el('results').hidden=phase!=='results';
@@ -428,6 +460,13 @@
         return;
       }
       if(e.repeat)return;
+      if(this.phase==='tour'){
+        if(code==='Escape')el('back-tour').click();
+        if(code==='ArrowLeft'||code==='ArrowRight'){
+          e.preventDefault();
+          this.visit(this.tour.index+(code==='ArrowLeft'?-1:1));
+        }
+      }
       if(this.phase==='garage'&&code==='Escape'){this.home();return}
       if(this.phase==='home'||this.phase==='garage'){
         const dir=code==='ArrowLeft'?-1:code==='ArrowRight'?1:0;
@@ -440,7 +479,7 @@
       }
       if((code==='Enter'||code==='Space')&&!e.target.closest('button,a,input,select')){
         e.preventDefault();
-        if(this.phase==='home')el('go').click();
+        if(this.phase==='home'||this.phase==='tour')el('go').click();
         if(this.phase==='garage')el('select-paint').click();
         if(this.phase==='results')el('again').click();
       }
@@ -473,6 +512,10 @@
         }else if(this.phase==='home'){
           if(pressed(14)||pressed(15))this.choose(pressed(14)?-1:1);
           if(pressed(0)||pressed(9))el('go').click();
+        }else if(this.phase==='tour'){
+          if(pressed(14)||pressed(15))this.visit(this.tour.index+(pressed(14)?-1:1));
+          if(pressed(0))el('drive-tour').click();
+          if(pressed(1))el('back-tour').click();
         }else if(this.phase==='results'){
           if(pressed(0))el('again').click();
           if(pressed(1))el('exit-results').click();
@@ -495,11 +538,12 @@
         if(!this.dirty&&!this.drag&&this.pet<.1&&this.clock-this.lastDraw<.031)return;
         this.lastDraw=this.clock;
         this.pet=GP.damp(this.pet,0,4.5,dt);
-        this.view.menu(this.clock,this.angle,this.profile.motion?0:this.pet,this.phase==='garage');
+        if(this.phase==='tour')this.tour.render(this.view,this.clock,dt);
+        else this.view.menu(this.clock,this.angle,this.profile.motion?0:this.pet,this.phase==='garage');
         this.dirty=false;
         return;
       }
-      if(this.phase==='results'&&this.after>4.12&&!this.dirty){
+      if(this.phase==='results'&&this.after>5.21&&!this.dirty){
         if(this.profile.motion||this.clock-this.lastDraw<.044)return;
       }
       this.lastDraw=this.clock;

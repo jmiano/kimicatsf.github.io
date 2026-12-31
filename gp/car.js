@@ -16,7 +16,8 @@
     {name:'Lucky 777',body:0x68401e,trim:0xffc451,nose:0xffe295,head:milk},
     {name:'Snow day',body:0xf8f1df,trim:0x49bcac,nose:0x33271e,head:milk},
     {name:'Blue hour',body:0x27204a,trim:0xff96d0,nose:0xa0f9ff,head:milk},
-    {name:'Freckles',body:0x69263e,trim:0xff95ad,nose:0xffe8b0,head:milk}
+    {name:'Freckles',body:0x69263e,trim:0xff95ad,nose:0xffe8b0,head:milk},
+    {name:'Lighthouse',body:0xc64529,trim:honey,nose:milk,head:milk}
   ];
   const hex=c=>'#'+c.toString(16).padStart(6,'0');
   const paintCache=new Map();
@@ -42,7 +43,7 @@
   const dark=0x171620,chrome=finish(0xb5bdc3,58),alloy=finish(0x47444d,60);
   const tire=finish(0x21202a,18);
   tire.specular.setHex(0x2d2b32);
-  const shadowTex=radial('rgba(29,16,38,0.76)','rgba(29,16,38,0)',.34);
+  const shadowTex=radial('rgba(26,13,38,0.87)','rgba(26,13,38,0)',.43);
   const shadows=new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
   function shadow(parent,x,z,w,d){
     const s=mesh(parent,new T.PlaneGeometry(w,d),shadows,x,.022,z);
@@ -387,12 +388,12 @@
     coachwork(body,spec,number,hi);
     const {head,eyes}=makeDriver(body,spec,number,hi);
     const wheels=[];
-    shadow(ground,0,.035,3.10,4.85);
+    shadow(ground,0,.035,3.26,5.24);
     for(const s of [-1,1]){
       for(const front of [false,true]){
         const w=wheel(jump,s,front,spec,hi);
         wheels.push(w);
-        if(hi)shadow(ground,w.pivot.position.x,w.pivot.position.z,.798,1.022);
+        shadow(ground,w.pivot.position.x,w.pivot.position.z,.924,1.158);
       }
     }
     weld(ground);

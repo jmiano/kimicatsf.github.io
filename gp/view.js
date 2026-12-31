@@ -46,8 +46,8 @@
       this.updates=[];this.cells=[];
       const landscape=[
         ['hills',1000],['markers',200],['bridge',690],['terrain',390],['foliage',220],
-        ['tunnel',375],['homes',282],['cable',241],['downtown',662],['china',325],
-        ['harbor',343],['circus',535],['boats',492],['crowds',161],['birds',543]
+        ['garden',264],['tunnel',375],['homes',282],['cable',241],['downtown',662],['china',325],
+        ['harbor',343],['circus',535],['boats',492],['rock',529],['crowds',161],['birds',543]
       ];
       this.buildings={};
       for(const [name,depth] of landscape){
@@ -136,7 +136,7 @@
       this.env.update(clock,camera,pos,dir,hero);
       this.scene.fog.near=hero?150:31;
       this.scene.fog.far=hero?695:low?348:535;
-      for(const update of this.updates)update(clock);
+      for(const update of this.updates)update(clock,camera);
       for(const {o,center,r,distance,casts} of this.cells){
         const maxD=hero?distance:low&&distance<610?distance*.74:distance;
         const delta=center.distanceToSquared(camera.position);

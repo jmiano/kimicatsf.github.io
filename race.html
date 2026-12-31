@@ -111,6 +111,7 @@
   <script src="gp/road.js" defer></script>
   <script src="gp/landmarks.js" defer></script>
   <script src="gp/terrain.js" defer></script>
+  <script src="gp/garden.js" defer></script>
   <script src="gp/city.js" defer></script>
   <script src="gp/festive.js" defer></script>
   <script src="gp/items.js" defer></script>
@@ -119,6 +120,7 @@
   <script src="gp/view.js" defer></script>
   <script src="gp/sound.js" defer></script>
   <script src="gp/hud.js" defer></script>
+  <script src="gp/tour.js" defer></script>
   <script src="gp/game.js" defer></script>
 </head>
 <body class="gp" data-phase="loading">
@@ -185,6 +187,24 @@
           </div>
         </div>
 
+        <div id="tour-menu" hidden>
+          <p class="eyebrow">Kimi’s cheek &nbsp; / &nbsp; 3.22 km</p>
+          <div id="tour-map" role="group" aria-label="Select a stop on Kimi’s two cheek stripes">
+            <canvas width="1032" height="660" aria-hidden="true"></canvas>
+          </div>
+          <div class="events">
+            <button class="round" id="prev-stop" aria-label="Previous stop"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-left"/></svg></button>
+            <div aria-live="polite" aria-atomic="true">
+              <p id="stop-count"></p>
+              <h2 id="stop-title"></h2>
+            </div>
+            <button class="round" id="next-stop" aria-label="Next stop"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-right"/></svg></button>
+          </div>
+          <p id="stop-desc" aria-live="polite"></p>
+          <button id="drive-tour" class="action"><img src="assets/kimi-icon-flag.svg" alt="">Start race</button>
+          <button id="back-tour" class="plain"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-back"/></svg>Back to events</button>
+        </div>
+
         <div id="garage-menu" hidden>
           <p class="eyebrow">No. 77 &nbsp; / &nbsp; Garage</p>
           <h2 id="paint-name">Seafoam</h2>
@@ -231,6 +251,7 @@
     </section>
 
     <div class="tools" hidden>
+      <button id="tour" class="round" title="Explore Kimi’s cheek-shaped circuit"><canvas width="138" height="88" aria-hidden="true"></canvas>Track tour</button>
       <button id="audio" class="round" aria-label="Sound" aria-pressed="true" title="Sound"><svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-sound"/></svg></button>
       <button id="expand" class="round" aria-label="Full screen" title="Full screen"><svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-full"/></svg></button>
       <button id="settings" class="round" aria-label="Settings" title="Settings"><svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-settings"/></svg></button>

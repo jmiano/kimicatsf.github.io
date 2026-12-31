@@ -363,3 +363,37 @@ test('sector callouts compare each stretch with its own best using the timing sh
   r.time = 53.11;
   assert.equal(GP.sectorDelta(r, bests), null);
 });
+
+test('the offline copy declares UTF-8, includes both games, audio, fonts and licenses, and refuses to overwrite', () => {
+  const { execFileSync } = require('node:child_process');
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'kimi-offline-'));
+  const page = path.join(root, 'Play.html');
+  const pack = () =>
+    execFileSync(process.execPath, [path.resolve(__dirname, '../tools/pack-race.mjs'), page], { stdio: 'pipe' });
+  try {
+    pack();
+    const html = fs.readFileSync(page, 'utf8');
+    assert.equal(html.charCodeAt(0), 0xfeff);
+    for (const token of [
+      'charset="utf-8"',
+      'id="old-race"',
+      'id="grand-prix"',
+      'THREE-LICENSE.txt',
+      'DMSans-OFL.txt',
+      'Fraunces-OFL.txt',
+      'data:font/woff2;base64,',
+      '←',
+      '→',
+      'Driver’s view',
+    ]) {
+      assert.ok(html.includes(token), 'missing ' + token);
+    }
+    assert.ok((html.match(/data:audio\/mpeg;base64,/g) || []).length >= 7);
+    assert.ok(!/(?:src=["']|url\(["'])(?:assets\/|gp\/|https?:)/.test(html));
+    assert.ok(!html.includes('gp/audio/'));
+    assert.throws(pack, /EEXIST/);
+  } finally {
+    fs.rmSync(page, { force: true });
+    fs.rmdirSync(root);
+  }
+});

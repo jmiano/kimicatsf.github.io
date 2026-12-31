@@ -128,11 +128,11 @@
       });
     }
     const counter={};
-    function update(race,clock,dt){
+    function update(race,clock,dt,photoCamera){
       for(const key in slots)counter[key]=0;
       for(const o of race.items){
         const range=o.d-race.p.d;
-        if(range< -8||o.taken)continue;
+        if(range< (photoCamera?-24:-9)||(o.taken&&o.type!=='pad'&&o.type!=='ramp'))continue;
         if(range>215)break;
         const {d,type}=o, row=slots[type];
         if(counter[type]>=row.length)continue;
@@ -140,7 +140,14 @@
         anchor.visible=true;
         const x=GP.itemX(o,race.time);
         track.place(anchor,d,x,.025,race.reverse);
-        anchor.scale.setScalar(clamp((215-range)/39,.001,1));
+        let scale=clamp((215-range)/39,.001,1);
+        if(photoCamera&&type!=='pad'&&type!=='ramp'){
+          const eye=photoCamera.position;
+          const dx=eye.x-anchor.position.x,dy=eye.y-anchor.position.y-1.26,dz=eye.z-anchor.position.z;
+          scale*=clamp((Math.sqrt(dx*dx+dy*dy+dz*dz)-2.51)*.67);
+        }
+        anchor.visible=scale>.012;
+        anchor.scale.setScalar(scale);
         const phase=clock*3.7+d*.062;
         if(type==='fish'){
           body.position.y=1.222+.133*sin(phase);

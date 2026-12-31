@@ -106,6 +106,8 @@
   <script src="gp/car.js" defer></script>
   <script src="gp/course.js" defer></script>
   <script src="gp/race.js" defer></script>
+  <script src="gp/playback.js" defer></script>
+  <script src="gp/director.js" defer></script>
   <script src="gp/scenery.js" defer></script>
   <script src="gp/bay.js" defer></script>
   <script src="gp/road.js" defer></script>
@@ -121,6 +123,7 @@
   <script src="gp/sound.js" defer></script>
   <script src="gp/hud.js" defer></script>
   <script src="gp/tour.js" defer></script>
+  <script src="gp/replay.js" defer></script>
   <script src="gp/game.js" defer></script>
 </head>
 <body class="gp" data-phase="loading">
@@ -133,6 +136,10 @@
       <g id="i-retry"><path d="M3 4v6h6M3.4 9.8a8.7 8.7 0 1 1 .4 5.8"/></g>
       <g id="i-close"><path d="m5 5 14 14m0-14L5 19"/></g>
       <g id="i-check"><path d="m4 13 5 5L20 6"/></g>
+      <g id="i-play"><path d="m6 3 14 9-14 9Z" fill="currentColor"/></g>
+      <g id="i-film"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3Z" fill="currentColor"/><path d="M5 4v16M19 4v16"/></g>
+      <g id="i-camera"><path d="M2 8a2 2 0 0 1 2-2h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/><circle cx="12" cy="13" r="4"/></g>
+      <g id="i-video"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4"/></g>
       <g id="i-pause"><path d="M8 5v14M16 5v14" stroke-width="4.25"/></g>
       <g id="i-sound"><path d="M3 9h3l5-5v16l-5-5H3z" fill="currentColor"/><path d="M15 8.5a5.1 5.1 0 0 1 0 7M18.5 5a10 10 0 0 1 0 14"/></g>
       <g id="i-muted"><path d="M3 9h3l5-5v16l-5-5H3z" fill="currentColor"/><path d="m15.5 9 6 6m0-6-6 6"/></g>
@@ -246,7 +253,32 @@
           <b id="lucky" aria-label="Lucky sevens"></b>
         </div>
         <button class="action" id="again"><svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-retry"/></svg>Race again</button>
-        <button class="plain" id="exit-results"><svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-back"/></svg>Back to events</button>
+        <div class="more">
+          <button id="replay"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-film"/></svg>Replay</button>
+          <button id="exit-results"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-back"/></svg>Events</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="film" hidden aria-label="Last race replay">
+      <div id="orbit" aria-hidden="true"></div>
+      <div class="film-label">
+        <button id="end-replay" class="round" type="button" aria-label="Back to results"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+        <div><strong>Replay</strong><span id="film-location"></span></div>
+      </div>
+      <div class="film-dock">
+        <span id="film-hint">Drag to orbit</span>
+        <div class="film-controls">
+          <button id="toggle-film" aria-label="Pause replay"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-pause"/></svg></button>
+          <div class="progress">
+            <time id="stamp">0:00</time>
+            <input type="range" id="playhead" value="0" min="0" step=".008333333333333333" max="1" aria-label="Replay time">
+            <time id="duration">0:00</time>
+          </div>
+          <button id="replay-speed" aria-label="Playback speed">1×</button>
+          <button id="switch-angle" title="Change view (C)"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-video"/></svg><span id="angle">TV</span></button>
+          <button id="postcard" title="Save a photo from this frame" aria-label="Save race photo"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-camera"/></svg><span>Photo</span></button>
+        </div>
       </div>
     </section>
 

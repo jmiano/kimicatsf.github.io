@@ -311,7 +311,7 @@
         car.boost=burst?.5:0;
         car.d+=dt*car.v/clamp(1-car.x*turn,.85,1.15);
         if(!car.air && car.d<(this.length-90)){
-          const ramp=this.items.find(o=>o.type==='ramp'&&o.d>=car.d&&o.d<car.d+1);
+          const ramp=this.items.find(o=>o.type==='ramp'&&o.d>=car.d+1.85&&o.d<car.d+2.65);
           if(ramp && abs(car.x-ramp.x)<2.5)this.launch(car,1.03,2.95);
         }
         car.spin+=car.v*dt;car.lock=max(0,car.lock-dt);

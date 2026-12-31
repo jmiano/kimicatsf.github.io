@@ -64,6 +64,7 @@
       this.course=GP.makeCourse();
       this.view=new GP.View(el('world'),this.course,this.touch);
       this.hud=new GP.HUD(el('hud'),this.course);
+      this.film=new GP.Replay(this.view,this.sound,message=>this.notice(message));
       this.tour=new GP.Tour(this.hud.map,index=>this.visit(index),this.profile.unlocked.includes(11));
       this.clock=0;this.limit=0;this.phase='loading';this.mode=0;
       this.pointers=new Map();this.keys=new Set();this.pad=[];
@@ -101,7 +102,7 @@
     bind(){
       const click=(id,handler,sound='ui')=>el(id).addEventListener('click',()=>{
         if(this.busy)return;
-        this.sound.unlock();
+        if(!this.film.active||this.film.playing)this.sound.unlock();
         if(sound)this.sound.play(sound);
         handler();
       });
@@ -118,6 +119,17 @@
       click('next-stop',()=>this.visit(this.tour.index+1),null);
       click('drive-tour',()=>this.start(),'select');
       click('again',()=>this.start(),'select');
+      click('replay',()=>this.change(()=>{
+        this.phaseTo('replay');
+        this.film.start(this.race,this.recording);
+      }),'select');
+      click('end-replay',()=>this.change(()=>{
+        this.film.close();
+        this.view.reset(this.race);
+        this.phaseTo('results');
+        el('result-title').focus({preventScroll:true});
+        this.lastTime=null;
+      }),null);
       click('exit-results',()=>this.change(()=>this.home()));
       click('garage',()=>this.garage(),'select');
       click('back-garage',()=>this.home());
@@ -211,7 +223,7 @@
       document.addEventListener('visibilitychange',()=>{
         this.lastTime=null;
         if(document.hidden){this.clearControls();this.pause();this.sound.suspend()}
-        else if(!this.popup)this.sound.resume();
+        else if(!this.popup&&!this.film.active)this.sound.resume();
       });
       el('world').addEventListener('webglcontextlost',event=>{
         event.preventDefault();this.pause();this.lost=true;
@@ -290,11 +302,12 @@
       el('garage-menu').hidden=el('preview-note').hidden=phase!=='garage';
       el('hints').hidden=phase!=='home';
       el('results').hidden=phase!=='results';
+      el('film').hidden=phase!=='replay';
       el('touch').hidden=!this.touch||!this.running;
       el('settings').hidden=!menu;
       el('pause').hidden=!this.running;
       $('.tools').hidden=phase==='post';
-      el('expand').hidden=!document.fullscreenEnabled||!menu;
+      el('expand').hidden=!document.fullscreenEnabled||!(menu||phase==='replay');
       this.clearControls();
       this.dirty=true;
     }
@@ -372,6 +385,7 @@
     }
     pause(){
       if(this.running&&!this.popup)this.dialog('options');
+      if(this.film.active)this.film.setPlaying(false);
     }
     restart(){
       el('options').close();this.sound.resume();
@@ -386,6 +400,7 @@
     }
     begin(){
       const r=this.race=new GP.Race(this.course,this.mode,this.mode===2?this.ghost:null);
+      this.recording=new GP.Recording();
       this.phaseTo('grid');
       this.after=0;this.lights=0;this.intro=0;this.remainder=0;
       this.samples.length=0;
@@ -445,6 +460,10 @@
         return;
       }
       if(this.busy)return;
+      if(this.film.active){
+        if(!e.repeat)this.film.key(e);
+        return;
+      }
       if(this.running){
         if(code==='Escape'||code==='KeyP'){
           e.preventDefault();
@@ -516,7 +535,12 @@
           if(pressed(14)||pressed(15))this.visit(this.tour.index+(pressed(14)?-1:1));
           if(pressed(0))el('drive-tour').click();
           if(pressed(1))el('back-tour').click();
+        }else if(this.film.active){
+          if(pressed(0)||pressed(9))this.film.toggle();
+          if(pressed(2))this.film.changeView();
+          if(pressed(1))el('end-replay').click();
         }else if(this.phase==='results'){
+          if(pressed(2))el('replay').click();
           if(pressed(0))el('again').click();
           if(pressed(1))el('exit-results').click();
         }
@@ -532,6 +556,10 @@
       this.lastTime=now;
       const dt=this.popup?0:GP.clamp(delta,0,.125);
       this.clock+=dt;
+      if(this.film.active){
+        this.film.tick(dt,this.dirty);this.dirty=false;
+        return;
+      }
       if(!this.race){
         // Idle menus update at half-rate. Reduced motion needs a single static frame.
         if(this.profile.motion&&!this.dirty&&this.pet<.01)return;
@@ -556,6 +584,7 @@
         if(this.intro>=introLength){
           this.phase='race';this.lights=-1;
           this.sound.play('go');this.remainder=this.intro-introLength;
+          this.recording.clock=this.clock-this.remainder;
           el('race-live').innerText='Go!';
         }
       }else if(this.phase==='race'){
@@ -568,6 +597,7 @@
         };
         this.lookBack=this.held('look')||this.padLook;
         while(this.remainder>=GP.STEP-1e-9&&!race.done){
+          this.recording.write(race.ticks,controls);
           race.step(controls);
           this.remainder-=GP.STEP;
           controls.pounce=this.pounce=false;

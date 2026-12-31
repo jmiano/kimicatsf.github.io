@@ -186,7 +186,7 @@
       }
       this.draw(t,root.position,V(0,0,-1),true);
     }
-    renderRace(race,clock,dt,lights,after,tokens,lookBack=false){
+    renderRace(race,clock,dt,lights,after,tokens,lookBack=false,director=null){
       const {player,track,camera}=this;
       const light=this.factor<.79&&!race.done;
       if(light&&!this.driver.light){
@@ -230,7 +230,7 @@
         if(!r)continue;
         const gap=r.d-p.d;
         if(gap>234||gap< -64)continue;
-        if(!race.done&&!lookBack&&gap< -2.25&&r.lift-p.lift>1.1&&abs(p.x-r.x)<2.04)continue;
+        if(!race.done&&!lookBack&&!director&&gap< -2.25&&r.lift-p.lift>1.1&&abs(p.x-r.x)<2.04)continue;
         const close=Math.abs(gap)<(this.factor<.79?34:61);
         const o=close?other.root:other.low;
         o.visible=true;
@@ -248,7 +248,6 @@
         this.ghost.rotateY(ghost.yaw);this.ghost.rotateX(ghost.pitch);
         this.ghost.material.opacity=.348*clamp((Math.hypot(ghost.d-p.d,ghost.x-p.x)-1.251)*.32);
       }
-      this.items.update(race,t,dt);
       const aspect=camera.aspect,portrait=aspect<1;
       if(lights>=0)this.arrival+=dt;
       const intro=lights>=0?1:1-ease(clamp(race.time/.994));
@@ -289,6 +288,8 @@
         portrait?0:-this.width*.185*reveal,portrait?this.height*.214*reveal:0,this.width,this.height);
       const finishFov=portrait?2*atan(max(5.38,8.64*aspect)/(2*aspect*5.6))/rad:max(36,48-(aspect-1.5)*13);
       camera.fov=mix(fov,finishFov,ease(finishStep));
+      if(director)director.update(this,race,q);
+      this.items.update(race,t,dt,director?camera:null);
       this.fx.update(race,camera,clock,dt,tokens,this.reduced);
       this.draw(t,player.position,q.dir,false);
     }

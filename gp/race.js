@@ -90,7 +90,9 @@
       this.cool=0;this.slideLevel=0;this.maxDrift=0;
       this.perfect=false;this.streak=0;this.bestStreak=0;this.harvest=0;
       this.zone=zone(this.forward(0));this.queue=[];this.tape=[0,0,0,0,0];
-      this.ghost=ghost;this.split=0;this.topSpeed=0;
+      this.ghost=ghost;this.topSpeed=0;
+      this.lines=this.reverse?[this.length-1950,this.length-870,this.length]:[870,1950,this.length];
+      this.splits=[];
     }
     forward(d){return this.reverse?this.length-d:d}
     frame(d){return this.track.frame(d,this.reverse)}
@@ -334,6 +336,7 @@
       const p=this.p, hard=this.reverse;
       let drafting=false,ahead=0;
       for(const car of this.rivals){
+        car.previous=car.d;
         const i=car.index,t=this.time;
         const turn=this.bend(car.d),look=this.bend(car.d+28);
         const chicane=sin(car.d*.012+i*2.438);
@@ -395,7 +398,9 @@
       }
       this.settleTraffic();
       for(const car of this.rivals){
-        if(!car.finish&&car.d>=this.length)car.finish=this.time;
+        if(!car.finish&&car.d>=this.length){
+          car.finish=this.crossing(car.previous,car.d,this.length);
+        }
         const dz=car.d-p.d;
         if(dz>0)ahead++;
         if(dz>3.35&&dz<19&&abs(car.x-p.x)<2.12)drafting=true;
@@ -409,6 +414,30 @@
       if(this.rank>ahead+1){this.passes++;this.emit('overtake',ahead+1)}
       this.rank=ahead+1;
     }
+    // Interpolate each timing loop within the last fixed step. Two cars can
+    // cross on the same 120 Hz tick and still finish milliseconds apart.
+    crossing(from,to,line){
+      return this.time-STEP*clamp((to-line)/max(.0001,to-from));
+    }
+    standings(){
+      if(!this.done)return [];
+      const rows=[{number:'77',name:'Kimi',time:this.time}];
+      if(!this.rivals.length)return rows;
+      // Let the trailing field run out to the flag. Use a copy so opening
+      // results has no effect on the recorded race or the victory shot.
+      const tail=new Race(this.track,this.mode);
+      tail.rivals=this.rivals.map(r=>({...r}));
+      tail.p={...this.p};
+      tail.ticks=this.ticks;
+      for(let i=0;i<120*90&&tail.rivals.some(car=>!car.finish);i++){
+        tail.time=++tail.ticks*STEP;
+        tail.p.d+=STEP*max(32,tail.p.v);
+        tail.opponents(STEP);
+        tail.queue.length=0;
+      }
+      for(const {number,name,finish,paint} of tail.rivals)rows.push({number,name,time:finish||Infinity,paint});
+      return rows.sort((a,b)=>a.time-b.time);
+    }
     step(control){
       if(this.done)return;
       const p=this.p,prev=p.d;
@@ -421,9 +450,12 @@
       if(this.ticks%6===0){
         this.tape.push(Math.round(p.d*10),Math.round(p.x*100),Math.round(p.lift*100),Math.round(p.yaw*100),Math.round(p.pitch*100));
       }
+      const line=this.lines[this.splits.length];
+      if(p.d>=line)this.splits.push(this.crossing(prev,p.d,line));
       if(p.d>=this.length){
         this.done=true;
-        this.time-=STEP*(p.d-this.length)/max(.001,p.d-prev);
+        this.time=this.splits[2];
+        this.rank=1+this.rivals.filter(car=>car.finish&&car.finish<this.time).length;
         p.d=this.length;
         this.emit('finish');
       }

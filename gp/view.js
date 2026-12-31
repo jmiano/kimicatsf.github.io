@@ -319,8 +319,8 @@
         camera.position.addScaledVector(side,this.twitch+turn*-.22);
         camera.position.y-=this.jumpKick;
       }
-      if(race.done&&!this.reduced){
-        const swing=ease(clamp((after-.44)/1.41));
+      if(race.done&&(!this.reduced||after>1.67)){
+        const swing=this.reduced?1:ease(clamp((after-.44)/1.41));
         const theta=swing*2.65;
         camera.position.copy(player.position).addScaledVector(dir,-mix(range,5.82,swing)*cos(theta));
         camera.position.addScaledVector(side,-sin(theta)*min(4.99,7.872-abs(p.x*(1-finishStep*.59))));
@@ -330,11 +330,11 @@
       camera.up.copy(up).lerp(q.up,this.reduced?0:.223);
       camera.lookAt(look);
       if(!this.reduced)camera.rotateZ(.012*turn+.01*k*turn);
-      const reveal=ease(clamp((after-1.36)/.64));
+      const reveal=this.reduced?Number(after>1.67):ease(clamp((after-1.36)/.64));
       if(reveal>0)camera.setViewOffset(this.width,this.height,
         portrait?0:-this.width*.185*reveal,portrait?this.height*.214*reveal:0,this.width,this.height);
       const finishFov=portrait?2*atan(max(5.38,8.64*aspect)/(2*aspect*5.6))/rad:max(36,48-(aspect-1.5)*13);
-      camera.fov=mix(fov,finishFov,ease(finishStep));
+      camera.fov=mix(fov,finishFov,this.reduced?reveal:ease(finishStep));
       if(director)director.update(this,race,q);
       this.items.update(race,t,dt,director?camera:null);
       this.fx.update(race,camera,clock,dt,tokens,this.reduced);

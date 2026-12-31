@@ -125,6 +125,9 @@
   <script src="gp/hud.js" defer></script>
   <script src="gp/tour.js" defer></script>
   <script src="gp/replay.js" defer></script>
+  <script src="gp/timing.js" defer></script>
+  <script src="gp/ghost.js" defer></script>
+  <script src="gp/records.js" defer></script>
   <script src="gp/game.js" defer></script>
 </head>
 <body class="gp" data-phase="loading">
@@ -153,6 +156,7 @@
       <g id="i-pounce"><path d="m14 2-11 12h7l-1 8 12-13h-8z" fill="currentColor"/></g>
       <g id="i-brake"><path d="M5 9l7 7 7-7M5 20h14"/></g>
       <g id="i-clock"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 4V2m0 12 3-4M5 7 3 5"/></g>
+      <g id="i-ghost"><path d="M4 21V10L3 3l6 3q3-1 6 0l6-3-1 7v11l-4-3-4 3-4-3z"/><path d="M8 11v.7m8-.7v.7"/></g>
       <g id="i-medal"><path d="M6 3h12v5c0 5-3 7-6 7s-6-2-6-7zM6 5H2v2q0 5 5 5m11-7h4v2q0 5-5 5m-5 3v6m-5 0h10"/></g>
       <g id="i-fish"><path d="M2 7v10l5.5-3.5C12 20 20 16 22 12 20 8 12 4 7.5 10.5Z" fill="#f0b650"/><path d="M17 11.5h.01"/></g>
       <g id="i-paw"><g fill="currentColor" stroke="none"><path d="M4 18c0-3 5-8 8-8s8 5 8 8-4 3.5-6 2.7c-1.6-.6-2.4-.6-4 0C7.8 21.5 4 21 4 18Z"/><ellipse cx="3.5" cy="10" rx="2.3" ry="3"/><ellipse cx="8.9" cy="5.2" rx="2.4" ry="3.4"/><ellipse cx="15.2" cy="5.2" rx="2.4" ry="3.4"/><ellipse cx="20.5" cy="10" rx="2.3" ry="3"/></g></g>
@@ -284,7 +288,10 @@
     </section>
 
     <div class="tools" hidden>
+      <button id="times" class="round" aria-label="Finish order and sector times" title="Race times and stats" hidden><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-clock"/></svg><span>Times</span></button>
+      <button id="duel" class="round" title="Race a friend in Time Trial" hidden><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-ghost"/></svg>Race a friend</button>
       <button id="tour" class="round" title="Explore Kimi’s cheek-shaped circuit"><canvas width="138" height="88" aria-hidden="true"></canvas>Track tour</button>
+      <button id="records" class="round" aria-label="Trophy case" title="Trophy case and records"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-medal"/></svg><span id="new-pins" aria-hidden="true" hidden></span></button>
       <button id="audio" class="round" aria-label="Sound" aria-pressed="true" title="Sound"><svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-sound"/></svg></button>
       <button id="expand" class="round" aria-label="Full screen" title="Full screen"><svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-full"/></svg></button>
       <button id="settings" class="round" aria-label="Settings" title="Settings"><svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-settings"/></svg></button>
@@ -293,6 +300,75 @@
     <div class="transition" aria-hidden="true"></div>
     <p class="notice" role="status" hidden></p>
   </main>
+
+  <dialog id="timing" aria-labelledby="times-title">
+    <button class="round close" aria-label="Close"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+    <h2 id="times-title">Race times</h2>
+    <p id="timing-event"></p>
+    <div id="race-summary" class="cabinet">
+      <div id="positions">
+        <h3>Finish order</h3>
+        <table aria-label="Finish order with gaps to the winner in seconds">
+          <thead><tr><th>Pos</th><th>Driver</th><th>Time / gap</th></tr></thead>
+          <tbody id="classification"></tbody>
+        </table>
+      </div>
+      <div class="record-list">
+        <h3>Sector times</h3>
+        <table aria-label="Car 77 sector times and personal bests in seconds">
+          <thead><tr><th>Sector</th><th>This run</th><th>Best</th></tr></thead>
+          <tbody id="sectors"></tbody>
+        </table>
+        <h3>Car 77</h3>
+        <dl id="stats"></dl>
+      </div>
+    </div>
+    <button id="times-done" class="action close">Done</button>
+  </dialog>
+
+  <dialog id="challenges" aria-labelledby="challenge-title">
+    <button class="round close" aria-label="Close"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+    <h2 id="challenge-title">Race a friend</h2>
+    <p class="challenge-intro">Give a friend your Time Trial ghost. They can race it on their own screen.</p>
+    <div class="ghost-card">
+      <strong id="personal-ghost"></strong>
+      <button class="action" id="copy-ghost" hidden>Copy my code</button>
+      <textarea id="ghost-output" aria-label="Your ghost" readonly hidden></textarea>
+      <p>Each code contains only the controls and time of one run.</p>
+    </div>
+    <label for="ghost-input">Got a challenge?</label>
+    <textarea id="ghost-input" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Paste a GP77 code or race link" maxlength="102048"></textarea>
+    <p id="ghost-status" role="status"></p>
+    <button class="action" id="load-ghost">Race this ghost <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></button>
+    <button class="plain" id="clear-ghost" hidden>Remove guest</button>
+  </dialog>
+
+  <dialog id="trophies" aria-labelledby="trophy-title">
+    <button class="round close" aria-label="Close"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+    <h2 id="trophy-title">Trophy case <span id="pins-total"></span></h2>
+    <p id="reward"></p>
+    <div class="cabinet">
+      <div>
+        <div id="pins" role="group" aria-label="Select a pin to see its challenge"></div>
+        <div id="pin-info" aria-live="polite">
+          <strong id="pin-name"></strong>
+          <p id="pin-clue"></p>
+        </div>
+      </div>
+      <div class="record-list">
+        <h3>Personal bests</h3>
+        <dl id="personal-bests"></dl>
+        <h3>Career</h3>
+        <dl>
+          <div><dt>Finishes</dt><dd id="total-starts"></dd></div>
+          <div><dt>Wins</dt><dd id="total-wins"></dd></div>
+          <div><dt>Fish caught</dt><dd id="total-snacks"></dd></div>
+        </dl>
+        <p>Records stay in this browser.</p>
+      </div>
+    </div>
+    <button id="trophy-done" class="action close">Done</button>
+  </dialog>
 
   <dialog id="guide" aria-labelledby="guide-title">
     <button class="round close" aria-label="Close"><svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-close"/></svg></button>

@@ -8,14 +8,15 @@
   const icon=id=>'<svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-'+id+'"/></svg>';
   const profileKey='kimi.gp.v2',ghostKey=profileKey+'.trial';
   const introLength=3.32;
-  const colors=[0,8,7,9,10,11];
+  const colors=[0,8,7,9,10,11,12];
   const clues={
     0:'Kimi’s original race colors.',
     7:'Catch all three sevens in a single race.',
     8:'Complete your first race.',
     9:'Win Golden Hour at sunset.',
     10:'Give Kimi one pet for every freckle.',
-    11:'Visit all nine tour stops. Then find a new paw on the map.'
+    11:'Visit all nine tour stops. Then find a new paw on the map.',
+    12:'Earn all nine pins in the trophy case.'
   };
   const actions={
     ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
@@ -36,7 +37,7 @@
       return Number.isFinite(n)&&n>0&&n<300?n:0;
     });
     return {
-      best,unlocked,skin:unlocked.includes(p.skin)?p.skin:0,
+      ...GP.readRecords(p),sectors:GP.readSectors(p.sectors),best,unlocked,skin:unlocked.includes(p.skin)?p.skin:0,
       sound:bool(p.sound,true),music:bool(p.music,true),sfx:bool(p.sfx,true),
       motion:bool(p.motion,matchMedia('(prefers-reduced-motion:reduce)').matches),
       quality:['high','low'].includes(p.quality)?p.quality:'auto'
@@ -48,7 +49,7 @@
     const samples=data?.tape;
     if(!data||data.time!==pb||!Array.isArray(samples)||samples.length%5!==0||
       abs(samples.length-100*pb)>10||samples.some(n=>!Number.isFinite(n)||abs(n)>60000))return null;
-    return samples;
+    return {time:pb,tape:samples,code:typeof data.code==='string'&&data.code.length<=100000?data.code:null};
   }
   function clockQuality(samples){
     // A single long frame (resizing, compiling a material) should never change the setting.
@@ -60,13 +61,17 @@
       this.profile=readProfile();
       this.ghost=readGhost(this.profile.best[2]);
       this.sound=new GP.Sound(this.profile);
+      this.records=new GP.Records(this.profile,this.sound);
       this.touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
       this.course=GP.makeCourse();
       this.view=new GP.View(el('world'),this.course,this.touch);
       this.hud=new GP.HUD(el('hud'),this.course);
       this.film=new GP.Replay(this.view,this.sound,message=>this.notice(message));
       this.tour=new GP.Tour(this.hud.map,index=>this.visit(index),this.profile.unlocked.includes(11));
-      this.clock=0;this.limit=0;this.phase='loading';this.mode=0;
+      this.challenges=new GP.Challenges(this.course,()=>this.home(),()=>{
+        this.sound.unlock();this.sound.play('select');this.start();
+      });
+      this.clock=0;this.phase='loading';this.mode=this.challenges.guest?2:0;
       this.pointers=new Map();this.keys=new Set();this.pad=[];
       this.angle=this.pet=this.petCount=0;
       this.lastDraw=-1;this.dirty=true;
@@ -75,6 +80,7 @@
       this.bind();
       this.options();
       this.home();
+      if(this.challenges.invalid)this.notice('This ghost is unavailable in this version.');
       this.hud.map.guide(el('course-map'));
       this.sound.prime('voice');this.sound.prime('purr');
       this.frame=now=>this.tick(now);
@@ -83,7 +89,7 @@
       requestAnimationFrame(this.frame);
     }
     get running(){return this.phase==='race'||this.phase==='grid'}
-    get popup(){return el('guide').open||el('options').open}
+    get popup(){return !!$('dialog[open]')}
     notice(text){
       const node=$('.notice');
       clearTimeout(this.noteTimer);node.innerText=text;node.hidden=false;
@@ -138,6 +144,9 @@
         this.profile.skin=this.paint;this.save();this.home();
       },'select');
       click('how',()=>this.dialog('guide'));
+      click('duel',()=>{this.challenges.show(this.ghost);this.dialog('challenges')});
+      click('records',()=>{this.records.show();this.dialog('trophies')});
+      click('times',()=>{GP.showTimes(this.profile,this.race);this.dialog('timing')});
       click('settings',()=>this.dialog('options'));
       click('audio',()=>{
         const p=this.profile;p.sound=!p.sound;
@@ -297,7 +306,8 @@
       el('driving').hidden=!(this.running||phase==='post'||phase==='results');
       el('home').hidden=!menu&&phase!=='tour';
       el('tour-menu').hidden=phase!=='tour';
-      el('tour').hidden=el('event-menu').hidden=phase!=='home';
+      el('event-menu').hidden=phase!=='home';
+      this.eventTools();
       el('pet').hidden=!menu;
       el('garage-menu').hidden=el('preview-note').hidden=phase!=='garage';
       el('hints').hidden=phase!=='home';
@@ -305,6 +315,8 @@
       el('film').hidden=phase!=='replay';
       el('touch').hidden=!this.touch||!this.running;
       el('settings').hidden=!menu;
+      el('records').hidden=!menu&&phase!=='results';
+      el('times').hidden=phase!=='results';
       el('pause').hidden=!this.running;
       $('.tools').hidden=phase==='post';
       el('expand').hidden=!document.fullscreenEnabled||!(menu||phase==='replay');
@@ -330,11 +342,18 @@
       this.phaseTo('home');this.choose(0);
       this.lastTime=null;
     }
+    eventTools(){
+      const trial=this.mode===2;
+      el('tour').hidden=trial||this.phase!=='home';
+      el('duel').hidden=!trial||(this.phase!=='home'&&this.phase!=='results');
+    }
     choose(step){
       this.mode=GP.mod(this.mode+step,GP.events.length);
       const {title,description,reverse,hunt}=GP.events[this.mode];
       el('event-title').innerText=title;
-      el('event-desc').innerText=description;
+      this.eventTools();
+      const guest=this.mode===2&&this.challenges.guest;
+      el('event-desc').innerText=guest?'Beat your friend’s '+GP.timeText(guest.time)+'.':description;
       [...el('dots').children].forEach((node,i)=>node.classList.toggle('on',i===this.mode));
       el('event-title').classList.toggle('long',!!hunt);
       this.view.setDusk(hunt?2:reverse?1:0);
@@ -400,7 +419,9 @@
       this.change(()=>{this.sound.stop();this.begin()});
     }
     begin(){
-      const r=this.race=new GP.Race(this.course,this.mode,this.mode===2?this.ghost:null);
+      const guest=this.mode===2?this.challenges.guest:null;
+      const r=this.race=new GP.Race(this.course,this.mode,this.mode===2?(guest||this.ghost)?.tape:null);
+      r.target=guest?.time||0;
       this.recording=new GP.Recording();
       this.phaseTo('grid');
       this.after=0;this.lights=0;this.intro=0;this.remainder=0;
@@ -420,12 +441,14 @@
       if(best){
         p.best[r.mode]=r.time;
         if(r.event.trial){
-          this.ghost=r.tape;
-          writeJSON(ghostKey,{time:r.time,tape:r.tape});
+          this.ghost={time:r.time,tape:r.tape,code:GP.packGhost(r,this.recording)};
+          writeJSON(ghostKey,this.ghost);
         }
       }
+      GP.recordSectors(p,r);
+      this.records.mark(GP.award(p,r,old));
       const awards=[];
-      for(const index of [r.sevens===3&&7,r.mode===1&&r.rank===1&&9,8]){
+      for(const index of [p.pins.length===GP.pins.length&&12,r.sevens===3&&7,r.mode===1&&r.rank===1&&9,8]){
         if(!index)continue;
         const name=this.unlock(index);
         if(name)awards.push(name);
@@ -435,12 +458,15 @@
       const enough=!r.event.hunt||r.fish>=77;
       const victory=r.rank===1&&!r.event.trial&&enough;
       const podium=r.rank+GP.suffix(r.rank)+' place';
-      const result=r.event.trial?(best?'New best!':'Time trial'):victory?'Victory!':podium;
-      const message=!enough?(77-r.fish)+' more fish needed for a Midnight win.':
+      const delta=Math.round(r.target*1000)-Math.round(r.time*1000);
+      const result=r.target?(delta===0?'Tie!':delta>0?'You win!':'So close!'):
+        r.event.trial?(best?'New best!':'Time trial'):victory?'Victory!':podium;
+      const message=r.target?(delta===0?'Even to the millisecond.':'You finished '+(abs(delta)/1000).toFixed(3)+' s '+(delta>0?'ahead of':'behind')+' the guest ghost.'):
+        !enough?(77-r.fish)+' more fish needed for a Midnight win.':
         awards.length?awards.join(' + ')+' unlocked in the garage.':
-        r.event.trial?best?'Your next race will follow this ghost.':'Your ghost was '+(r.time-old).toFixed(2)+' s ahead.':
+        r.event.trial?best?'Race your best ghost or challenge a friend.':r.time===old?'You matched your ghost!':'Your ghost was '+(r.time-old).toFixed(3)+' s ahead.':
         victory?r.event.hunt?'You got the fish and the flag!':'Car 77 takes the flag.':r.rank<=3?'On the podium with the fastest cats.':'Pounce through the pack on the next run.';
-      el('result-event').innerText=r.event.title+'  /  '+(r.event.trial?'Solo':r.rank+' of 7');
+      el('result-event').innerText=r.event.title+'  /  '+(r.target?'Guest ghost':r.event.trial?'Solo':r.rank+' of 7');
       el('result-title').innerText=result;
       el('result-note').innerText=message;
       el('finish-time').innerText=GP.timeText(r.time);
@@ -530,7 +556,7 @@
           if(pressed(0)&&this.phase==='race')this.pounce=true;
           this.padBrake=keys[6]||keys[1];this.padLook=keys[3];
           const x=pad.axes[0];
-          this.axis=keys[14]?-1:keys[15]?1:Math.sign(x)*GP.clamp((abs(x)-.13)/.8);
+          this.axis=keys[14]?-1:keys[15]?1:GP.quantize(Math.sign(x)*GP.clamp((abs(x)-.13)/.8));
         }else if(this.phase==='home'){
           if(pressed(14)||pressed(15))this.choose(pressed(14)?-1:1);
           if(pressed(0)||pressed(9))el('go').click();

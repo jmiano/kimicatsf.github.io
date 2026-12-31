@@ -277,9 +277,9 @@
       c.translate(extra,0);
       rect(c,85,94,1.7,23,1,'#fdf4df77');
       for(let i=0;i<3;i++)label(c,'7',106+i*23,107,25,r.sevens>i?gold:'#a3998e','center',1000,.1);
-      if(trial&&this.pb>0&&!compact){
+      if(trial&&(r.target||this.pb>0)&&!compact){
         rect(c,0,134,173,34,15,'rgba(42,30,26,.82)');
-        label(c,'PB  '+timeText(this.pb),86,151,18,milk,'center',880);
+        label(c,(r.target?'VS  ':'PB  ')+timeText(r.target||this.pb),86,151,18,milk,'center',880);
       }
       c.restore();
     }

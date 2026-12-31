@@ -17,7 +17,8 @@
     {name:'Snow day',body:0xf8f1df,trim:0x49bcac,nose:0x33271e,head:milk},
     {name:'Blue hour',body:0x27204a,trim:0xff96d0,nose:0xa0f9ff,head:milk},
     {name:'Freckles',body:0x69263e,trim:0xff95ad,nose:0xffe8b0,head:milk},
-    {name:'Lighthouse',body:0xc64529,trim:honey,nose:milk,head:milk}
+    {name:'Lighthouse',body:0xc64529,trim:honey,nose:milk,head:milk},
+    {name:'Nine Lives',body:0x074941,trim:0xffc457,nose:milk,head:milk}
   ];
   const hex=c=>'#'+c.toString(16).padStart(6,'0');
   const paintCache=new Map();

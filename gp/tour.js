@@ -1,9 +1,9 @@
 /* Nine stops on the same road, seen through Kimi's eyes. All views are live 3D. */
 (() => {
   'use strict';
-  const GP=KimiGP;
-  const {sin,cos,PI,atan,min,tan}=Math;
-  const rad=PI/180;
+  const GP = KimiGP;
+  const { sin, cos, PI, atan, min, tan } = Math;
+  const rad = PI / 180;
   // Camera/target vectors are either world coordinates or (distance, offset, height) on the course.
   // prettier-ignore
   const stops = [
@@ -28,77 +28,88 @@
     [null,'Al-Cat-Raz','You found my secret nap spot. The lighthouse is yours. Five more minutes…',
       [235,30,611],[297,24,699],38,0]
   ];
-  const regular=stops.length-1;
-  const el=id=>document.getElementById(id);
-  class Tour{
-    constructor(map,onSelect,found){
-      this.found=found;
-      this.seen=new Set();
-      this.index=0;
-      const pill=el('tour').querySelector('canvas');
-      GP.cheek(pill.getContext('2d'),0,0,pill.width,'#32241B');
-      const root=el('tour-map'),canvas=root.querySelector('canvas');
-      const ctx=canvas.getContext('2d');
-      ctx.scale(3,3);
-      GP.cheek(ctx,0,0,344,'#32241B');
-      ctx.lineCap='round';ctx.lineJoin='round';
-      ctx.lineWidth=3;ctx.strokeStyle='#A5CFBD';ctx.stroke(map.path);
-      this.buttons=stops.map(([d,name],index)=>{
-        const p=d===null?{x:125,y:93}:map.at(d);
-        const pin=document.createElement('button');
-        pin.type='button';pin.title=name;
-        pin.style.left=p.x/344*100+'%';pin.style.top=p.y/220*100+'%';
-        if(d===null){
-          pin.id='hidden-stop';pin.hidden=!found;
-          pin.title=found?name:'A new island appeared!';
-          pin.innerHTML='<svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-paw"/></svg>';
+  const regular = stops.length - 1;
+  const el = (id) => document.getElementById(id);
+  class Tour {
+    constructor(map, onSelect, found) {
+      this.found = found;
+      this.seen = new Set();
+      this.index = 0;
+      const pill = el('tour').querySelector('canvas');
+      GP.cheek(pill.getContext('2d'), 0, 0, pill.width, '#32241B');
+      const root = el('tour-map'),
+        canvas = root.querySelector('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.scale(3, 3);
+      GP.cheek(ctx, 0, 0, 344, '#32241B');
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#A5CFBD';
+      ctx.stroke(map.path);
+      this.buttons = stops.map(([d, name], index) => {
+        const p = d === null ? { x: 125, y: 93 } : map.at(d);
+        const pin = document.createElement('button');
+        pin.type = 'button';
+        pin.title = name;
+        pin.style.left = (p.x / 344) * 100 + '%';
+        pin.style.top = (p.y / 220) * 100 + '%';
+        if (d === null) {
+          pin.id = 'hidden-stop';
+          pin.hidden = !found;
+          pin.title = found ? name : 'A new island appeared!';
+          pin.innerHTML = '<svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-paw"/></svg>';
         }
-        pin.setAttribute('aria-label',d===null?pin.title:(index+1)+'. '+name);
-        pin.addEventListener('click',()=>onSelect(index));
+        pin.setAttribute('aria-label', d === null ? pin.title : index + 1 + '. ' + name);
+        pin.addEventListener('click', () => onSelect(index));
         root.appendChild(pin);
         return pin;
       });
     }
-    select(index,track){
-      const count=el('hidden-stop').hidden?regular:stops.length;
-      this.index=index===-1?regular-1:GP.mod(index,count);
-      const secret=this.index===regular;
-      if(!secret)this.seen.add(this.index);
-      el('hidden-stop').hidden=!this.found&&this.seen.size<regular;
-      if(secret)this.found=true;
-      const [,name,text,eye,target,fov,local]=stops[this.index];
-      this.eye=local&1?track.point(...eye):GP.V(...eye);
-      this.target=local&2?track.point(...target):GP.V(...target);
-      this.fov=fov;
-      this.timer=0;
-      el('stop-count').textContent=secret?'Hidden stop':'Stop '+(this.index+1)+' of '+regular;
-      el('stop-title').textContent=name;
-      el('stop-desc').textContent=text;
-      this.buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===this.index)));
+    select(index, track) {
+      const count = el('hidden-stop').hidden ? regular : stops.length;
+      this.index = index === -1 ? regular - 1 : GP.mod(index, count);
+      const secret = this.index === regular;
+      if (!secret) this.seen.add(this.index);
+      el('hidden-stop').hidden = !this.found && this.seen.size < regular;
+      if (secret) this.found = true;
+      const [, name, text, eye, target, fov, local] = stops[this.index];
+      this.eye = local & 1 ? track.point(...eye) : GP.V(...eye);
+      this.target = local & 2 ? track.point(...target) : GP.V(...target);
+      this.fov = fov;
+      this.timer = 0;
+      el('stop-count').textContent = secret ? 'Hidden stop' : 'Stop ' + (this.index + 1) + ' of ' + regular;
+      el('stop-title').textContent = name;
+      el('stop-desc').textContent = text;
+      this.buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === this.index)));
     }
-    render(view,clock,dt){
-      const {camera,width:w,height:h}=view;
-      view.vista.visible=view.entrants.visible=false;
-      view.road.lamps(!!view.mood,-1);
-      const a=w/h,portrait=a<.99;
-      const t=view.reduced?0:clock;
-      this.timer+=view.reduced?0:dt;
-      const drift=sin(this.timer*.29)*.038;
-      const eye=this.eye.clone().sub(this.target);
-      const x=eye.x,z=eye.z;
-      eye.x=cos(drift)*x-sin(drift)*z;
-      eye.z=sin(drift)*x+cos(drift)*z;
-      eye.multiplyScalar(1-.012*sin(this.timer*.7)).add(this.target);
+    render(view, clock, dt) {
+      const { camera, width: w, height: h } = view;
+      view.vista.visible = view.entrants.visible = false;
+      view.road.lamps(!!view.mood, -1);
+      const a = w / h,
+        portrait = a < 0.99;
+      const t = view.reduced ? 0 : clock;
+      this.timer += view.reduced ? 0 : dt;
+      const drift = sin(this.timer * 0.29) * 0.038;
+      const eye = this.eye.clone().sub(this.target);
+      const x = eye.x,
+        z = eye.z;
+      eye.x = cos(drift) * x - sin(drift) * z;
+      eye.z = sin(drift) * x + cos(drift) * z;
+      eye.multiplyScalar(1 - 0.012 * sin(this.timer * 0.7)).add(this.target);
       camera.clearViewOffset();
-      camera.fov=2*atan(tan(this.fov*rad*.5)/min(a*(portrait?.958:.566),portrait?.485:1))/rad;
-      camera.setViewOffset(w,h,portrait?0:-w*.197,portrait?h*.23:0,w,h);
+      camera.fov =
+        (2 * atan(tan(this.fov * rad * 0.5) / min(a * (portrait ? 0.958 : 0.566), portrait ? 0.485 : 1))) / rad;
+      camera.setViewOffset(w, h, portrait ? 0 : -w * 0.197, portrait ? h * 0.23 : 0, w, h);
       camera.position.copy(eye);
-      camera.up.set(0,1,0);camera.lookAt(this.target);
-      const cable=view.buildings.cable.userData;
-      if(this.index===5)cable.tourTime=1+.96*sin(this.timer*.69);
-      view.draw(t,this.target,this.target.clone().sub(eye).normalize(),false);
-      cable.tourTime=null;
+      camera.up.set(0, 1, 0);
+      camera.lookAt(this.target);
+      const cable = view.buildings.cable.userData;
+      if (this.index === 5) cable.tourTime = 1 + 0.96 * sin(this.timer * 0.69);
+      view.draw(t, this.target, this.target.clone().sub(eye).normalize(), false);
+      cable.tourTime = null;
     }
   }
-  GP.Tour=Tour;
+  GP.Tour = Tour;
 })();

@@ -17,9 +17,9 @@ Kimi is a snow Bengal with six freckles, three on each side of his pink nose. Ta
 
 - [About Kimi](https://kimicatsf.com/about.html) tells the story behind his name and the number 77.
 - [Kimi’s Pedigree](https://kimicatsf.com/pedigree.html) connects 820 cats across 29 generations. Meet his parents, Sunny and Kiki Dee, or follow both sides of his family back to [Kabuki of Millwood](https://kimicatsf.com/pedigree.html#trace=kabuki).
-- [Bengal Advice](https://kimicatsf.com/advice.html) shares how we chose a Bengal and the resources that helped us prepare for Kimi.
+- [Favorite Products](https://kimicatsf.com/favorites.html) lets you explore Kimi’s room, watch him try his toys and compare his ratings with Vivi’s and Joe’s.
 - [Race Game](https://kimicatsf.com/race.html) puts you behind the wheel of car 77. Steer with the arrow keys or tap a lane.
-- Favorite Products is coming soon.
+- [Bengal Advice](https://kimicatsf.com/advice.html) shares how we chose a Bengal and the resources that helped us prepare for Kimi.
 
 The [pedigree guide](PEDIGREE.md) explains how to read the family tree, check a source and edit the records. We used AI to help assemble the tree. It hasn’t been independently verified. Please [email Kimi](mailto:kimicatsf@gmail.com) with corrections.
 
@@ -30,6 +30,12 @@ Open [index.html](index.html) locally, or serve the repository root with `python
 The Seafoam palette lives in [style.css](style.css). Kimi’s name uses deep Sable brown on Milk. The website keeps this warm, light background in either system theme. On GitHub’s dark backgrounds, the README logo keeps his seafoam eyes and switches the lettering to Milk. Local font licenses cover [DM Sans](assets/DMSans-OFL.txt) and [Fraunces](assets/Fraunces-OFL.txt).
 
 [site.js](site.js) handles the portrait and gallery. [race.js](race.js) draws the game and stores the best score in the visitor’s browser. Check the menu and game on a phone and a laptop before publishing.
+
+### Favorite Products
+
+[favorites.html](favorites.html) holds six room sections with photos, ratings and links. [favorites.js](favorites.js) turns them into an interactive room with a thumbnail strip and a searchable catalog. Each section also works with JavaScript disabled. Only Playtime plays Kimi’s purr.
+
+Give each product a unique ID. Keep its category and room area separate so a travel cooler can appear under Travel while staying in the Food category. To add a refill or spare part, follow the Da Bird wand and its feather refills or the Zeppelin carrier and its bed. Set the accessory’s `data-parent` to the main product’s ID, use the same `data-zone` on both, and add a link in each direction. Keep the section counts and the structured list in sync. Give photos useful alt text. For clips, put the URL of a looping GIF in the photo container’s `data-clip` attribute. The GIF plays automatically while the selected product is in view. Thumbnails and visitors who prefer reduced motion get the still photo. See [photo credits](assets/products/credits.txt) for the media sources.
 
 ## Publishing
 

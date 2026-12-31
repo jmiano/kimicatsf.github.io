@@ -25,9 +25,33 @@
     </image:image>
   </url>
   <url>
-    <loc>https://kimicatsf.com/advice.html</loc>
+    <loc>https://kimicatsf.com/favorites.html</loc>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/products/cat-dancer-kimi.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/products/da-bird-kimi.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/products/turbo-kimi.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/products/cat-tree-kimi.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/products/zeppelin-bed-kimi.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/products/quail-kimi.webp</image:loc>
+    </image:image>
+    <image:image>
+      <image:loc>https://kimicatsf.com/assets/bag-540.webp</image:loc>
+    </image:image>
   </url>
   <url>
     <loc>https://kimicatsf.com/race.html</loc>
+  </url>
+  <url>
+    <loc>https://kimicatsf.com/advice.html</loc>
   </url>
 </urlset>

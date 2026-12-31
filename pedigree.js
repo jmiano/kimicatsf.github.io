@@ -50,11 +50,22 @@
     b.addEventListener('click',handler);
     return b;
   }
-  function link(label, url, cls='') {
+  function link(label, url, {cls='',placement='sources'}={}) {
     const a = el('a',cls,label);
     a.href=url;
     a.target='_blank';
     a.rel='noopener noreferrer';
+    // Tag outbound links at render time so source records and URL comparisons stay unchanged.
+    if (a.hostname==='quality-bengal-kittens.com'||a.hostname==='www.quality-bengal-kittens.com') {
+      const params=new URLSearchParams(a.search);
+      params.set('utm_source','kimicatsf.com');
+      params.set('utm_medium','referral');
+      params.set('utm_campaign','pedigree');
+      params.set('utm_content',placement);
+      a.search=params.toString();
+      a.rel='noopener';
+      a.referrerPolicy='strict-origin';
+    }
     a.append(icon('out'));
     return a;
   }
@@ -239,7 +250,7 @@
     $('photo-name').textContent=name;
     $('full-photo').replaceChildren(img);
     const {url,credit,caption}=photo;
-    $('photo-source').replaceChildren(caption||(url?link('Photo · '+credit,url):'Photo · '+credit));
+    $('photo-source').replaceChildren(caption||(url?link('Photo · '+credit,url,{placement:'photo_viewer'}):'Photo · '+credit));
     photoDialog.showModal();
   }
   $('close-photo').onclick=()=>photoDialog.close();
@@ -385,7 +396,7 @@
   }
   function notes(cat) {
     const d=disclosure('Sources & notes','book','records');
-    if (cat.photo?.url) d.append(link('Photo · '+cat.photo.credit,cat.photo.url,'source-credit'));
+    if (cat.photo?.url) d.append(link('Photo · '+cat.photo.credit,cat.photo.url,{cls:'source-credit',placement:'photo_credit'}));
     else if (!cat.photo) d.append(el('p','caveat',cat.key===70?'This is an illustration. His original photo is available on the photographer’s page.':'This is an illustration. We haven’t found a verified photograph of '+cat.name+' yet.'));
     if(cat.key!==1) {
       const n=graph.index.get(cat.key);
@@ -407,7 +418,7 @@
     const refs=el('div','references');
     if(cat.qbk) refs.append(link('QBK · '+cat.name,qbk(cat)));
     const relative=cats[cat.mentioned];
-    if(relative?.qbk) refs.append(link('QBK · '+relative.name+'’s tree',qbk(relative)));
+    if(relative?.qbk) refs.append(link('QBK · '+relative.name+'’s tree',qbk(relative),{placement:'relative_tree'}));
     for (const id of cat.links) refs.append(link(...sources[id]));
     if(cat.db) refs.append(link('Bengal-Data · '+cat.name,record(cat)));
     if(cat.chart) {
@@ -489,7 +500,7 @@
     } else story.textContent=fact;
     const links=el('div','profile-links');
     // Only the cat's own pages belong here. Family sources stay in the notes.
-    if(cat.qbk)links.append(link('QBK profile',qbk(cat)));
+    if(cat.qbk)links.append(link('QBK profile',qbk(cat),{placement:'cat_profile'}));
     else if(cat.individual)links.append(link(...cat.individual));
     if(cat.wisdom)links.append(link('Wisdom Panel',wisdom(cat)));
     if(!cat.qbk&&cat.db)links.append(link('Bengal-Data',record(cat)));
@@ -525,7 +536,7 @@
     const back=button('action back-to-kimi','Back to Kimi',()=>showCard(cats[1],kimi,trigger,scroll));
     back.prepend(icon('arrow'));
     const credits=disclosure('Sources & notes','book','records');
-    credits.append(link('Portrait · '+olivia.photo.credit,olivia.photo.url,'source-credit'),
+    credits.append(link('Portrait · '+olivia.photo.credit,olivia.photo.url,{cls:'source-credit',placement:'photo_credit'}),
       el('p','caveat','Jon and Robyn at QBK described Oscar as the more independent of the two kittens. The story and photo of their goodbye come from Kimi’s family.'));
     body.append(intro,memory,story,back,credits);
     showCard(olivia,article);
@@ -713,7 +724,7 @@
   $('nearest-trail').onclick=$('icon-trail').onclick=()=>trace(nearest.get(1).key);
   $('meet-praline').onclick=()=>choose(graph.bySlug.get('millwood-praline'));
   $('discover-millwood').onclick=()=>search({collection:'millwood'});
-  for(const ref of ['ticaHistory','mill','album','lines'])$('history-links').append(link(...sources[ref]));
+  for(const ref of ['ticaHistory','mill','album','lines'])$('history-links').append(link(...sources[ref],{placement:'family_history'}));
   for(const ref of ['alcs','heady5','nrr','bgCoo'])$('record-links').append(link(...sources[ref]));
   $('scope').textContent='The tree connects '+plural(entries.length,'cat')+' through '+plural(graph.edges.length,'parent link')+'. The longest branch spans '+plural(generations,'generation')+', counting Kimi as the first. The first seven generations of ancestors are complete. After that, some lines go farther back than others. We started with Kimi’s breeder slip and his parents’ pedigrees, then followed public records.';
 

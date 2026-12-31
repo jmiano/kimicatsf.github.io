@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" fill="none">
+  <title>Soft morning light in Kimi’s room</title>
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1">
+      <stop stop-color="#fffdf6"/>
+      <stop offset="1" stop-color="#fbf2e1"/>
+    </linearGradient>
+    <linearGradient id="wood" x2="0" y2="1">
+      <stop stop-color="#efdfc7"/>
+      <stop offset="1" stop-color="#f8ecd8"/>
+    </linearGradient>
+    <linearGradient id="daylight" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#fffef5" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#fffef5" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#wall)" d="M0 0H900V306H0z"/>
+  <path fill="url(#wood)" d="M0 294H900V620H0z"/>
+  <path fill="#fcf8ed" stroke="#e6d6bc" stroke-width="2.5" d="M-4 271H904V297H-4z"/>
+  <path fill="#e4d2b7" opacity=".45" d="M0 298H900V304H0z"/>
+  <path fill="url(#daylight)" d="M45 244H148L456 620H253zM160 244H276L798 620H511z"/>
+  <path fill="#fffdf5" stroke="#eadcc6" stroke-width="4" d="M42 227v-85a115 115 0 0 1 230 0v85z"/>
+  <path fill="#e6f0e7" d="M53 221v-79a104 104 0 1 1 208 0v79z"/>
+  <path d="M156 36v185M49 138h219" stroke="#fffdf6" stroke-width="11"/>
+  <rect x="30" y="221" width="254" height="16" rx="7" fill="#fffdf7" stroke="#e6d8bf" stroke-width="3"/>
+  <ellipse cx="451" cy="470" rx="271" ry="89" fill="#d8c4a7" opacity=".5"/>
+  <ellipse cx="449" cy="464" rx="272" ry="88" fill="#fdf9ed" stroke="#e0ceb1" stroke-width="3"/>
+  <ellipse cx="449" cy="464" rx="255" ry="76" stroke="#ece0cb" stroke-width="3.5" stroke-dasharray="10 10"/>
+</svg>

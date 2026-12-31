@@ -8,7 +8,7 @@ const path=require('node:path');
 const text=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
 // art and hud declare vector paths at module load. No DOM, canvas, network or GPU is needed here.
 global.Path2D=class {moveTo(){} lineTo(){}};
-for(const name of ['vendor/three.min','art','course','race','playback','hud','ghost','timing','records']){
+for(const name of ['vendor/three.min','art','course','race','playback','hud','ghost','family','timing','records']){
   const file='gp/'+name+'.js';
   vm.runInThisContext(text(file),{filename:file});
 }
@@ -202,4 +202,23 @@ test('invalid local records are ignored and sector bests never regress',()=>{
   const first=[...p.sectors[2]];
   GP.recordSectors(p,drive(2,12,'coast').race);
   assert.ok(first.every((t,i)=>t>=p.sectors[2][i]));
+});
+
+test('family ghosts use playable recordings, with Oscar revealed by two actual wins',()=>{
+  const wins=GP.readFamily(['unknown']);
+  const [dad,mom,oscar]=GP.family;
+  assert.equal(GP.raceFamily(course,wins,oscar),null);
+  const trial={done:true,event:{trial:true},family:dad,time:dad.time/1000+.0002};
+  assert.equal(GP.markFamily(wins,trial),false);
+  assert.equal(GP.markFamily(wins,{...trial,family:oscar,time:52}),false);
+  for(const entry of [mom,dad,oscar]){
+    const run=GP.raceFamily(course,wins,entry);
+    assert.ok(run?.tape.length>5000);
+    assert.equal(GP.milliseconds(run.time),entry.time);
+    assert.equal(run.family,entry);
+    assert.equal(GP.markFamily(wins,{...trial,time:56,family:entry,done:false}),false);
+    assert.equal(GP.markFamily(wins,{...trial,family:entry,time:run.time-.001}),true);
+    assert.equal(GP.markFamily(wins,{...trial,family:entry,time:run.time-.01}),false);
+  }
+  assert.deepEqual(GP.readFamily([...wins,'oscar','fake']),['sunny','kiki','oscar']);
 });

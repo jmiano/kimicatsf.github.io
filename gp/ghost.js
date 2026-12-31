@@ -79,6 +79,7 @@
   class Challenges {
     constructor(track,reset,start){
       this.track=track;
+      this.start=start;
       this.guest=null;
       const fragment=location.hash.slice(1);
       if(fragment.startsWith(prefix)){
@@ -114,7 +115,17 @@
         }
       });
     }
-    show(personal){
+    show(personal,wins){
+      GP.familyGrid(wins,entry=>{
+        const guest=GP.raceFamily(this.track,wins,entry);
+        if(!guest){
+          el('family-note').textContent='This run is unavailable. Try again after refreshing.';
+          return;
+        }
+        this.guest=guest;
+        el('challenges').close();
+        this.start();
+      });
       el('ghost-status').textContent='';
       el('ghost-input').value='';
       el('ghost-output').hidden=true;
@@ -128,7 +139,7 @@
         el('copy-ghost').textContent=text===code?'Copy my code':'Copy race link';
       }
       el('clear-ghost').hidden=!this.guest;
-      if(this.guest)el('clear-ghost').textContent='Remove guest  ·  '+GP.timeText(this.guest.time);
+      if(this.guest)el('clear-ghost').textContent='Remove '+(this.guest.family?.name||'guest')+'  ·  '+GP.timeText(this.guest.time);
     }
   }
   Object.assign(GP,{packGhost:pack,unpackGhost:unpack,quantize,Challenges});

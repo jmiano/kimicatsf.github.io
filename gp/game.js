@@ -8,7 +8,7 @@
   const icon=id=>'<svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-'+id+'"/></svg>';
   const profileKey='kimi.gp.v2',ghostKey=profileKey+'.trial';
   const introLength=3.32;
-  const colors=[0,8,7,9,10,11,12];
+  const colors=[0,8,7,9,10,11,12,13];
   const clues={
     0:'Kimi’s original race colors.',
     7:'Catch all three sevens in a single race.',
@@ -16,7 +16,8 @@
     9:'Win Golden Hour at sunset.',
     10:'Give Kimi one pet for every freckle.',
     11:'Visit all nine tour stops. Then find a new paw on the map.',
-    12:'Earn all nine pins in the trophy case.'
+    12:'Earn all nine pins in the trophy case.',
+    13:'Beat all three family ghosts in Time Trial.'
   };
   const actions={
     ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
@@ -37,7 +38,7 @@
       return Number.isFinite(n)&&n>0&&n<300?n:0;
     });
     return {
-      ...GP.readRecords(p),sectors:GP.readSectors(p.sectors),best,unlocked,skin:unlocked.includes(p.skin)?p.skin:0,
+      ...GP.readRecords(p),family:GP.readFamily(p.family),sectors:GP.readSectors(p.sectors),best,unlocked,skin:unlocked.includes(p.skin)?p.skin:0,
       sound:bool(p.sound,true),music:bool(p.music,true),sfx:bool(p.sfx,true),
       motion:bool(p.motion,matchMedia('(prefers-reduced-motion:reduce)').matches),
       quality:['high','low'].includes(p.quality)?p.quality:'auto'
@@ -144,7 +145,7 @@
         this.profile.skin=this.paint;this.save();this.home();
       },'select');
       click('how',()=>this.dialog('guide'));
-      click('duel',()=>{this.challenges.show(this.ghost);this.dialog('challenges')});
+      click('duel',()=>{this.challenges.show(this.ghost,this.profile.family);this.dialog('challenges')});
       click('records',()=>{this.records.show();this.dialog('trophies')});
       click('times',()=>{GP.showTimes(this.profile,this.race);this.dialog('timing')});
       click('settings',()=>this.dialog('options'));
@@ -367,7 +368,7 @@
       el('event-title').innerText=title;
       this.eventTools();
       const guest=this.mode===2&&this.challenges.guest;
-      el('event-desc').innerText=guest?'Beat your friend’s '+GP.timeText(guest.time)+'.':description;
+      el('event-desc').innerText=guest?'Beat '+(guest.family?.name||'your friend')+'’s '+GP.timeText(guest.time)+'.':description;
       [...el('dots').children].forEach((node,i)=>node.classList.toggle('on',i===this.mode));
       el('event-title').classList.toggle('long',!!hunt);
       this.view.setDusk(hunt?2:reverse?1:0);
@@ -436,6 +437,7 @@
       const guest=this.mode===2?this.challenges.guest:null;
       const r=this.race=new GP.Race(this.course,this.mode,this.mode===2?(guest||this.ghost)?.tape:null);
       r.target=guest?.time||0;
+      r.family=guest?.family;
       this.recording=new GP.Recording();
       this.phaseTo('grid');
       this.after=0;this.lights=0;this.intro=0;this.remainder=0;
@@ -461,8 +463,9 @@
       }
       GP.recordSectors(p,r);
       this.records.mark(GP.award(p,r,old));
+      const familyWin=GP.markFamily(p.family,r);
       const awards=[];
-      for(const index of [p.pins.length===GP.pins.length&&12,r.sevens===3&&7,r.mode===1&&r.rank===1&&9,8]){
+      for(const index of [p.family.includes('oscar')&&13,p.pins.length===GP.pins.length&&12,r.sevens===3&&7,r.mode===1&&r.rank===1&&9,8]){
         if(!index)continue;
         const name=this.unlock(index);
         if(name)awards.push(name);
@@ -472,15 +475,18 @@
       const enough=!r.event.hunt||r.fish>=77;
       const victory=r.rank===1&&!r.event.trial&&enough;
       const podium=r.rank+GP.suffix(r.rank)+' place';
-      const delta=Math.round(r.target*1000)-Math.round(r.time*1000);
+      const delta=GP.milliseconds(r.target)-GP.milliseconds(r.time);
       const result=r.target?(delta===0?'Tie!':delta>0?'You win!':'So close!'):
         r.event.trial?(best?'New best!':'Time trial'):victory?'Victory!':podium;
-      const message=r.target?(delta===0?'Even to the millisecond.':'You finished '+(abs(delta)/1000).toFixed(3)+' s '+(delta>0?'ahead of':'behind')+' the guest ghost.'):
+      const message=r.target?(delta===0?'Even to the millisecond.':
+        familyWin&&r.family.id==='oscar'?'Snow leopard unlocked in the garage!':
+        familyWin&&p.family.length===2?'You beat both parents! Meet Oscar in Race ghosts.':
+        'You finished '+(abs(delta)/1000).toFixed(3)+' s '+(delta>0?'ahead of':'behind')+' '+(r.family?.name||'the guest ghost')+'.'):
         !enough?(77-r.fish)+' more fish needed for a Midnight win.':
         awards.length?awards.join(' + ')+' unlocked in the garage.':
         r.event.trial?best?'Race your best ghost or challenge a friend.':r.time===old?'You matched your ghost!':'Your ghost was '+(r.time-old).toFixed(3)+' s ahead.':
         victory?r.event.hunt?'You got the fish and the flag!':'Car 77 takes the flag.':r.rank<=3?'On the podium with the fastest cats.':'Pounce through the pack on the next run.';
-      el('result-event').innerText=r.event.title+'  /  '+(r.target?'Guest ghost':r.event.trial?'Solo':r.rank+' of 7');
+      el('result-event').innerText=r.event.title+'  /  '+(r.target?r.family?.name||'Guest ghost':r.event.trial?'Solo':r.rank+' of 7');
       el('result-title').innerText=result;
       el('result-note').innerText=message;
       el('finish-time').innerText=GP.timeText(r.time);

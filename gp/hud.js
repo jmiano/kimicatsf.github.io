@@ -8,8 +8,9 @@
   const ink='#32241B',milk='#FFF6E5',iris='#A5CFBD',honey='#F0B650',pink='#EFA2AF';
   const black='#261d1c',gold='#ffcf54',white='#fffaf0',speedColor='#80ffe8';
   const two=v=>String(v).padStart(2,'0');
+  const milliseconds=time=>Math.floor(time*1000+1e-6);
   function timeText(time,detail=true){
-    const ms=Math.floor(time*1000+1e-6);
+    const ms=milliseconds(time);
     return floor(ms/60000)+':'+two(floor(ms/1000)%60)+'.'+String(ms%1000).padStart(3,'0').slice(0,detail?3:2);
   }
   const suffix=n=>n===1?'st':n===2?'nd':n===3?'rd':'th';
@@ -279,7 +280,7 @@
       for(let i=0;i<3;i++)label(c,'7',106+i*23,107,25,r.sevens>i?gold:'#a3998e','center',1000,.1);
       if(trial&&(r.target||this.pb>0)&&!compact){
         rect(c,0,134,173,34,15,'rgba(42,30,26,.82)');
-        label(c,(r.target?'VS  ':'PB  ')+timeText(r.target||this.pb),86,151,18,milk,'center',880);
+        label(c,(r.family?r.family.name+'  ':r.target?'VS  ':'PB  ')+timeText(r.target||this.pb),86,151,r.family?16:18,milk,'center',880);
       }
       c.restore();
     }
@@ -349,19 +350,28 @@
       c.restore();
     }
     banner(c,word,y,color,amount,size=1,slant=true){
-      const w=this.width;
-      const s=this.scale*size*(this.reduced?1:mix(.77,1,amount));
-      c.save();
-      c.globalAlpha=amount;
-      c.translate(w/2,y);c.scale(s,s);
+      // Composite the lettering and plate together. WebKit can drop just the
+      // lettering when a transformed fillText changes opacity over a WebGL frame.
+      if(amount<=0)return;
+      const upper=word.toUpperCase();
+      const plate=this.plate??=document.createElement('canvas');
+      if(this.plateText!==upper||this.plateColor!==color){
+        const ctx=plate.getContext('2d'),fs=44;
+        ctx.font='1000 44px "DM Sans", sans-serif';
+        const width=ctx.measureText(upper).width+fs*1.23;
+        plate.width=3*Math.ceil(width+12);plate.height=3*84;
+        ctx.setTransform(3,0,0,3,plate.width/2,plate.height/2);
+        rect(ctx,-width/2,-fs*.698+5,width,fs*1.41,fs*.253,black);
+        rect(ctx,-width/2,-fs*.698,width,fs*1.41,fs*.253,color,black,3.6);
+        label(ctx,upper,0,fs*.045,fs,black,'center',1000);
+        this.plateText=upper;this.plateColor=color;
+      }
+      const w=plate.width/3,s=min(this.scale*size,this.width*.84/w)*(this.reduced?1:mix(.77,1,amount));
+      c.save();c.globalAlpha=amount;
+      c.translate(this.width/2,y);c.scale(s,s);
       if(slant)c.rotate(-.043);
-      const upper=word.toUpperCase(),fs=min(44,w*.8/s/(upper.length*.71));
-      c.font='1000 '+fs+'px "DM Sans", sans-serif';
-      const width=c.measureText(upper).width+fs*1.23;
       c.transform(1,0,-.155,1,0,0);
-      rect(c,-width/2,-fs*.698+5,width,fs*1.41,fs*.253,black);
-      rect(c,-width/2,-fs*.698,width,fs*1.41,fs*.253,color,black,3.6);
-      label(c,upper,0,fs*.045,fs,black,'center',1000);
+      c.drawImage(plate,-w/2,-42,w,84);
       c.restore();
     }
     message(c,r,lights,lookBack){
@@ -427,5 +437,5 @@
       this.message(c,r,lights,lookBack);
     }
   }
-  Object.assign(GP,{MapView,HUD,timeText,suffix,split});
+  Object.assign(GP,{MapView,HUD,timeText,suffix,split,milliseconds});
 })();

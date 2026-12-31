@@ -157,9 +157,9 @@
 .eyebrow { font-size:1.08em;font-weight:950;letter-spacing:.17em;text-transform:uppercase;margin-bottom:1em }
 #paint-note,#result-note { font-size:1.2em;font-weight:620;color:var(--chestnut);letter-spacing:-.022em;text-wrap:balance;margin-top:1em }
 #paint-note { min-height:2.5em }
-#paint-options { display:flex;gap:.84em;margin:1.8em 0 3.3em;justify-content:center }
+#paint-options { display:flex;gap:.85em;margin:1.8em 0 3.3em;justify-content:center }
 #paint-options button {
-  width:3.33em;height:3.33em;flex:none;border:var(--outline);
+  width:2.91em;height:2.91em;flex:none;border:var(--outline);
   background:linear-gradient(131deg,var(--base) 0% 53%,var(--trim) 53.5% 68%,var(--accent) 68.5%);
   border-radius:50%;position:relative;
 }
@@ -552,7 +552,43 @@
   padding:0 1.06em;width:auto;border-radius:60px;
 }
 #duel .glyph { width:1.31em }
-#challenges { width:min(91vw,515px) }
+#challenges { width:min(92vw,862px) }
+.ghost-layout { display:grid;grid-template-columns:1fr 1fr;gap:2em;margin-top:1.42em }
+.ghost-layout h3 { font-size:1.21em;letter-spacing:-.038em;font-weight:910 }
+.ghost-layout section { min-width:0 }
+.ghost-layout .ghost-card { margin:1em 0 1.14em }
+#family-grid { display:grid;gap:.79em;margin:1.14em 0 .48em }
+.family-car {
+  display:flex;align-items:center;gap:.7em;padding:1.08em .9em;
+  text-align:left;background:#fffbf1;border:2px solid var(--sable);border-radius:1.09em;box-shadow:0 3px var(--sable);
+}
+.family-car:disabled { border-style:dashed;box-shadow:none;background:#efdfc7;cursor:default }
+.family-car.won { background:#d8eada }
+.family-car .glyph { width:1.11em;height:1.11em;stroke-width:3 }
+.race-patch {
+  display:grid;place-items:center;position:relative;isolation:isolate;
+  flex:none;width:2.1em;height:2.1em;
+  font-weight:1000;font-size:1.19em;letter-spacing:-.04em;transform:skew(-8deg);
+}
+.race-patch::before {
+  content:"";position:absolute;inset:-6% -3% 0;background:var(--honey);
+  clip-path:polygon(5% 0,34% 17%,66% 17%,95% 0,100% 61%,95% 80%,79% 93%,50% 99%,21% 93%,5% 80%,0 61%);
+  z-index:-1;
+}
+.kiki .race-patch::before { background:var(--ear) }
+.oscar .race-patch::before { background:var(--iris) }
+.oscar:disabled .race-patch::before { background:var(--milk) }
+.family-name { flex:1;font-weight:970;letter-spacing:-.036em }
+.family-name small { display:block;margin-top:.21em;font-weight:710;letter-spacing:-.017em;color:var(--chestnut);font-size:.78em }
+.family-time { font-weight:860;font-size:.94em;font-variant-numeric:tabular-nums;letter-spacing:-.03em }
+@media (max-width:739px) {
+  #challenges { width:min(92vw,478px) }
+  .ghost-layout { grid-template-columns:1fr }
+  .family-car { padding:.67em .75em }
+}
+@media (max-width:364px) {
+  .family-car { gap:.43em;font-size:.92em }
+}
 .challenge-intro { margin-top:.96em;font-weight:590;line-height:1.4 }
 .ghost-card {
   color:var(--milk);background:var(--sable);border-radius:1.13em;

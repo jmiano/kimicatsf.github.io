@@ -127,6 +127,7 @@
   <script src="gp/replay.js" defer></script>
   <script src="gp/timing.js" defer></script>
   <script src="gp/ghost.js" defer></script>
+  <script src="gp/family.js" defer></script>
   <script src="gp/records.js" defer></script>
   <script src="gp/game.js" defer></script>
 </head>
@@ -289,7 +290,7 @@
 
     <div class="tools" hidden>
       <button id="times" class="round" aria-label="Finish order and sector times" title="Race times and stats" hidden><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-clock"/></svg><span>Times</span></button>
-      <button id="duel" class="round" title="Race a friend in Time Trial" hidden><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-ghost"/></svg>Race a friend</button>
+      <button id="duel" class="round" title="Race Kimi’s family or a friend in Time Trial" hidden><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-ghost"/></svg>Race ghosts</button>
       <button id="tour" class="round" title="Explore Kimi’s cheek-shaped circuit"><canvas width="138" height="88" aria-hidden="true"></canvas>Track tour</button>
       <button id="records" class="round" aria-label="Trophy case" title="Trophy case and records"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-medal"/></svg><span id="new-pins" aria-hidden="true" hidden></span></button>
       <button id="audio" class="round" aria-label="Sound" aria-pressed="true" title="Sound"><svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-sound"/></svg></button>
@@ -328,18 +329,27 @@
 
   <dialog id="challenges" aria-labelledby="challenge-title">
     <button class="round close" aria-label="Close"><svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
-    <h2 id="challenge-title">Race a friend</h2>
-    <p class="challenge-intro">Give a friend your Time Trial ghost. They can race it on their own screen.</p>
-    <div class="ghost-card">
-      <strong id="personal-ghost"></strong>
-      <button class="action" id="copy-ghost" hidden>Copy my code</button>
-      <textarea id="ghost-output" aria-label="Your ghost" readonly hidden></textarea>
-      <p>Each code contains only the controls and time of one run.</p>
+    <h2 id="challenge-title">Race ghosts</h2>
+    <div class="ghost-layout">
+      <section aria-labelledby="family-title">
+        <h3 id="family-title">Family tree</h3>
+        <p class="challenge-intro" id="family-note"></p>
+        <div id="family-grid"></div>
+      </section>
+      <section aria-labelledby="friend-title">
+        <h3 id="friend-title">Race a friend</h3>
+        <div class="ghost-card">
+          <strong id="personal-ghost"></strong>
+          <button class="action" id="copy-ghost" hidden>Copy my code</button>
+          <textarea id="ghost-output" aria-label="Your ghost" readonly hidden></textarea>
+          <p>Each code contains only the controls and time of one run.</p>
+        </div>
+        <label for="ghost-input">Got a challenge?</label>
+        <textarea id="ghost-input" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Paste a GP77 code or race link" maxlength="102048"></textarea>
+        <p id="ghost-status" role="status"></p>
+        <button class="action" id="load-ghost">Race this ghost <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></button>
+      </section>
     </div>
-    <label for="ghost-input">Got a challenge?</label>
-    <textarea id="ghost-input" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Paste a GP77 code or race link" maxlength="102048"></textarea>
-    <p id="ghost-status" role="status"></p>
-    <button class="action" id="load-ghost">Race this ghost <svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></button>
     <button class="plain" id="clear-ghost" hidden>Remove guest</button>
   </dialog>
 
@@ -402,7 +412,7 @@
         <li><strong>Catch a tow.</strong> Follow close behind another car for a burst of speed.</li>
         <li><strong>Drift.</strong> Brake while steering into a long bend to charge your boost faster.</li>
         <li><strong>Controller.</strong> Use the left stick or D-pad to steer, A to pounce, B to brake, Y to look back and Start to pause.</li>
-        <li><strong>Race a friend.</strong> Finish a Time Trial to get a code for your best run. A friend can paste it into their Time Trial and race your ghost.</li>
+        <li><strong>Race ghosts.</strong> In Time Trial, beat Kimi’s parents to meet a secret rival. Finish a Time Trial to get a code for your best run. A friend can paste it into their Time Trial and race your ghost.</li>
       </ul>
     </details>
     <button class="action close">Got it <svg aria-hidden="true" class="glyph " viewBox="0 0 24 24"><use href="#i-check"/></svg></button>

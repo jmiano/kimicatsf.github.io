@@ -3,8 +3,8 @@
   'use strict';
   const GP=KimiGP;
   const el=id=>document.getElementById(id);
-  const ms=t=>Math.floor(1000*t+1e-6);
-  // Difference of rounded cumulative times keeps the printed sectors additive.
+  const ms=GP.milliseconds;
+  // Difference of displayed cumulative times keeps the printed sectors additive.
   const sectors=race=>race.splits.map((t,i)=>ms(t)-ms(race.splits[i-1]||0));
   function readSectors(data){
     return GP.events.map((event,i)=>[0,1,2].map(j=>{

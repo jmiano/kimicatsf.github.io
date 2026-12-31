@@ -18,7 +18,8 @@
     {name:'Blue hour',body:0x27204a,trim:0xff96d0,nose:0xa0f9ff,head:milk},
     {name:'Freckles',body:0x69263e,trim:0xff95ad,nose:0xffe8b0,head:milk},
     {name:'Lighthouse',body:0xc64529,trim:honey,nose:milk,head:milk},
-    {name:'Nine Lives',body:0x074941,trim:0xffc457,nose:milk,head:milk}
+    {name:'Nine Lives',body:0x074941,trim:0xffc457,nose:milk,head:milk},
+    {name:'Snow leopard',body:0x24334e,trim:0x91eeff,nose:0xf9fbff,head:0xe3eff5,spots:true}
   ];
   const hex=c=>'#'+c.toString(16).padStart(6,'0');
   const paintCache=new Map();
@@ -74,9 +75,30 @@
     const b=[[.51,.29],[.40,-.09],[.15,-.16],[-.06,-.13],[-.29,-.25],[-.48,-.28]];
     for(const path of [a,b])curve(p,mat,path.map(([dz,dy])=>[s*x,y+dy*size,z+dz*size]),.043*size);
   }
+  // A snow leopard's broken rosettes edge the prize helmet. Leave the number
+  // and the paired cheek marks on the back clear of the print.
+  function rosettes(c,w,h){
+    const rand=GP.random(17722);
+    c.save();
+    for(let y=23;y<h-12;y+=36){
+      for(let x=17;x<w-12;x+=42){
+        const u=x+rand()*19,v=y+rand()*16;
+        if(v>170&&v<336&&Math.abs(u-512)<276)continue;
+        const a=rand()*TAU,r=6+9*rand();
+        c.beginPath();
+        c.ellipse(u,v,r,r*.71,a,0,TAU);
+        c.fillStyle='rgba(72,102,123,.19)';c.fill();
+        c.beginPath();c.ellipse(u,v,r,r*.71,a,.82,TAU-.31);
+        c.strokeStyle='rgba(23,39,68,.75)';c.lineWidth=5+rand()*4;
+        c.lineCap='round';c.stroke();
+      }
+    }
+    c.restore();
+  }
   function helmetSkin(spec,number){
     const tx=texture(1024,512,(c,w,h)=>{
       c.fillStyle=hex(spec.head);c.fillRect(0,0,w,h);
+      if(spec.spots)rosettes(c,w,h);
       const line=(color,thick,y,f)=>{
         c.lineWidth=thick;c.strokeStyle=hex(color);c.beginPath();
         for(let i=0;i<=w;i+=2)c.lineTo(i,y+f(i/w*TAU));

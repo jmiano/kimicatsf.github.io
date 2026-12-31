@@ -137,6 +137,24 @@
       ctx.fillText(text,w*.5,h*.52,w*.93);
     });
   }
+  // A small, seamless aggregate layer avoids reading millions of pixels back
+  // from each finished road texture. Keep the lane paint brighter than the asphalt.
+  function grain(ctx,w,h,rand,spread){
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=256;
+    const surface=tile.getContext('2d');
+    const pixels=surface.createImageData(256,256),a=pixels.data;
+    for(let i=0;i<a.length;i+=4){
+      const d=(rand()+rand()-1)*spread;
+      if(d>0)a[i]=a[i+1]=a[i+2]=255;
+      a[i+3]=255*(d>0?d/155:-d/100);
+    }
+    surface.putImageData(pixels,0,0);
+    ctx.save();
+    ctx.fillStyle=ctx.createPattern(tile,'repeat');
+    ctx.fillRect(0,0,w,h);
+    ctx.restore();
+  }
   function radial(opaque,clear='rgba(0,0,0,0)',power=.45){
     return texture(128,128,ctx=>{
       const g=ctx.createRadialGradient(64,64,0,64,64,64);
@@ -208,5 +226,5 @@
     return node;
   }
 
-  Object.assign(GP,{wordmark,cheek,T,V,TAU,clamp,mix,ease,damp,mod,random,color,blend,brand,group,finish,lit,mesh,box,orb,cyl,rod,curve,ring,grid,texture,decal,label,radial,weld});
+  Object.assign(GP,{wordmark,cheek,grain,T,V,TAU,clamp,mix,ease,damp,mod,random,color,blend,brand,group,finish,lit,mesh,box,orb,cyl,rod,curve,ring,grid,texture,decal,label,radial,weld});
 })();

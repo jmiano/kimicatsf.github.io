@@ -23,12 +23,7 @@
         c.strokeStyle='rgba(33,24,28,.053)';
         c.beginPath();c.arc(random()*w,random()*h,310+random()*774,0,TAU);c.stroke();
       }
-      const pixels=c.getImageData(0,0,w,h),a=pixels.data;
-      for(let i=0;i<a.length;i+=4){
-        const z=(random()+random()-1)*29;
-        a[i]+=z;a[i+1]+=z;a[i+2]+=z;
-      }
-      c.putImageData(pixels,0,0);
+      GP.grain(c,w,h,random,29);
     },8);
     const floor=mesh(root,new T.PlaneGeometry(13.78,13.78),new T.MeshLambertMaterial({map:apron}),0,-.003,.801);
     floor.rotation.x=-PI/2;floor.castShadow=false;

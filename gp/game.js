@@ -58,14 +58,14 @@
     return times[floor(times.length*.6)];
   }
   class Game {
-    constructor(){
+    constructor(view){
       this.profile=readProfile();
       this.ghost=readGhost(this.profile.best[2]);
       this.sound=new GP.Sound(this.profile);
       this.records=new GP.Records(this.profile,this.sound);
-      this.touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
-      this.course=GP.makeCourse();
-      this.view=new GP.View(el('world'),this.course,this.touch);
+      this.touch=view.compact;
+      this.course=view.track;
+      this.view=view;
       this.hud=new GP.HUD(el('hud'),this.course);
       this.film=new GP.Replay(this.view,this.sound,message=>this.notice(message));
       this.tour=new GP.Tour(this.hud.map,index=>this.visit(index),this.profile.unlocked.includes(11));
@@ -702,7 +702,24 @@
         const type=Promise.all([document.fonts.load('1000 60px "DM Sans"'),document.fonts.load('800 40px Fraunces')]);
         await Promise.race([type.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1550))]);
       }
-      new Game();
+      const track=GP.makeCourse();
+      const touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
+      const view=new GP.View(el('world'),track,touch);
+      const progress=$('.loader-line');
+      const paint=value=>{
+        progress.style.setProperty('--built',String(value));
+        progress.setAttribute('aria-valuenow',Math.round(value*100));
+      };
+      let start=performance.now();
+      await view.build(async value=>{
+        if(performance.now()-start<16)return;
+        paint(value);
+        if(globalThis.scheduler?.yield)await globalThis.scheduler.yield();
+        else await new Promise(resolve=>setTimeout(resolve,0));
+        start=performance.now();
+      });
+      paint(1);
+      new Game(view);
     }catch(error){
       console.warn('Kimi Grand Prix could not start.',error);
       document.querySelectorAll('#driving,#home,#results,.tools').forEach(n=>n.hidden=true);

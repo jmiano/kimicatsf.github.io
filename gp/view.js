@@ -73,6 +73,11 @@
       renderer.shadowMap.type=T.PCFShadowMap;
       renderer.shadowMap.enabled=true;
       this.camera=new T.PerspectiveCamera(53,1,.119,2200);
+    }
+    // Build one neighborhood at a time so a phone can paint the loading screen
+    // and accept input between expensive mesh and texture operations.
+    async build(progress){
+      const {track,compact}=this;
       this.env=GP.atmosphere(this.scene,!compact);
       const city=group(this.scene);
       this.updates=[];this.cells=[];
@@ -82,20 +87,26 @@
         ['harbor',343],['circus',535],['boats',492],['rock',529],['crowds',161],['birds',543]
       ];
       this.buildings={};
+      const count=landscape.length+5;
+      let complete=1;
+      await progress(complete/count);
       for(const [name,depth] of landscape){
         const part=group(city);
         const tick=GP[name](part,track);
         this.buildings[name]=part;
         if(tick)this.updates.push(tick);
         this.limitVisibility(part,depth,name);
+        await progress(++complete/count);
       }
       const circuit=group(city);
       this.road=GP.road(circuit,track);
       this.limitVisibility(circuit,440,'road');
+      await progress(++complete/count);
       this.vista=GP.paddock(this.scene);
       this.player=group(this.scene);
       this.skin=-1;this.garage=new Map();
       this.setSkin(0);
+      await progress(++complete/count);
       this.entrants=group(this.scene);
       this.rivals=[];
       this.ghost=distant(0,true);this.entrants.add(this.ghost);
@@ -106,6 +117,7 @@
       this.twitch=0;this.jumpKick=0;this.yawOffset=0;
       this.spin=0;
       this.resize();
+      await progress(++complete/count);
     }
     limitVisibility(root,distance,name){
       root.updateWorldMatrix(true,true);

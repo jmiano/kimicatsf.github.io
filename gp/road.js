@@ -54,12 +54,7 @@
         for(let i=0;i<8;i++)c.fillRect(419,86+i*h/8,7,15);
         c.restore();
       }
-      const pixels=c.getImageData(0,0,w,h),a=pixels.data;
-      for(let i=0;i<a.length;i+=4){
-        const v=(rand()+rand()-1)*26;
-        a[i]+=v;a[i+1]+=v;a[i+2]+=v;
-      }
-      c.putImageData(pixels,0,0);
+      GP.grain(c,w,h,rand,26);
     },8);
     map.wrapS=map.wrapT=T.RepeatWrapping;
     return map;

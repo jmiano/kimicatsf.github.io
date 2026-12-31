@@ -40,6 +40,10 @@
   content:"";display:block;height:100%;width:65%;background:#559882;
   animation:warming 1s ease-in-out infinite alternate;
 }
+#loading .loader-line[aria-valuenow]::before {
+  width:100%;animation:none;transform:scaleX(var(--built));transform-origin:left center;
+  transition:transform .08s ease-out;
+}
 @keyframes warming { from { transform:translateX(-50%) }to { transform:translateX(100%) } }
 #loading a { margin-top:8px;font-size:.9em;font-weight:600;color:var(--chestnut) }
 #loading.error img { max-width:210px }

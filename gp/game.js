@@ -168,7 +168,7 @@
     bind() {
       const click = (id, handler, sound = 'ui') =>
         el(id).addEventListener('click', () => {
-          if (this.busy) return;
+          if (this.busy && !this.running) return;
           if (!this.film.active || this.film.playing) this.sound.unlock();
           if (sound) this.sound.play(sound);
           handler();
@@ -721,7 +721,8 @@
         if (this.running && code === 'KeyR') this.restart();
         return;
       }
-      if (this.busy) return;
+      // The starting grid accepts input as soon as it appears, even while the wipe clears.
+      if (this.busy && !this.running) return;
       if (this.film.active) {
         if (!e.repeat) this.film.key(e);
         return;
@@ -808,7 +809,7 @@
       const keys = pad.buttons.map((b) => b.pressed);
       const pressed = (n) => keys[n] && !this.pad[n];
       if (keys.some(Boolean) || abs(pad.axes[0]) > 0.24) this.hud.pad = true;
-      if (!this.busy && !this.popup) {
+      if ((!this.busy || this.running) && !this.popup) {
         if (this.running) {
           if (pressed(9)) this.pause();
           if (pressed(2)) this.changeView();

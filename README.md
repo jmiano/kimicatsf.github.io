@@ -29,7 +29,7 @@ Open [index.html](index.html) locally, or serve the repository root with `python
 
 The Seafoam palette lives in [style.css](style.css). Kimi’s name uses deep Sable brown on Milk. The website keeps this warm, light background in either system theme. On GitHub’s dark backgrounds, the README logo keeps his seafoam eyes and switches the lettering to Milk. Local font licenses cover [DM Sans](assets/DMSans-OFL.txt) and [Fraunces](assets/Fraunces-OFL.txt).
 
-[site.js](site.js) handles the portrait and gallery. The 3D game in [gp/](gp/) uses WebGL 2 and stores records in the visitor’s browser. The original [classic game](race-classic.html) runs on a 2D canvas and keeps its own best score. Check the menu and game on a phone and a laptop before publishing.
+[site.js](site.js) handles the portrait and gallery. The 3D race uses WebGL 2 and saves records in the visitor’s browser. The [Grand Prix guide](gp/README.md) covers the controls, how the road follows Kimi’s cheek, testing and making an offline copy. The original [classic game](race-classic.html) runs on a 2D canvas and keeps its own best score. Check the menu and game on a phone and a laptop before publishing.
 
 ## Publishing
 

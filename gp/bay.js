@@ -60,7 +60,7 @@
   ].join('\n');
   const skyFrag=[
     'varying vec3 ray;',
-    'uniform float dusk; uniform float t; uniform sampler2D clouds; uniform vec3 sun;',
+    'uniform float dusk; uniform float night; uniform float t; uniform sampler2D clouds; uniform vec3 sun;',
     'void main(){',
     'vec3 d=normalize(ray);',
     'float v=max(d.y,0.);',
@@ -77,6 +77,18 @@
     'vec3 glow=vec3(1.,.77,.43);',
     'rgb+=glow*(.44*exp(-dist*4.)+1.5*exp(-dist*17.));',
     'rgb=mix(rgb,vec3(2.,1.58,1.),1.-smoothstep(.041,.044,dist));',
+    'if(night>.5){',
+    '  vec3 base=mix(vec3(.25,.12,.313),vec3(.038,.072,.238),smoothstep(.00,.29,v));',
+    '  base=mix(base,vec3(.005,.012,.067),smoothstep(.16,.78,v));',
+    '  vec2 uv=vec2(a*612.,v*93.); vec2 c=floor(uv);',
+    '  float sid=fract(sin(dot(c,vec2(137.21,53.121)))*23821.241);',
+    '  vec2 offset=fract(uv)-.5;float star=length(offset);',
+    '  float light=(1.-smoothstep(.0,.122,star))*step(.938,sid)*smoothstep(.075,.28,v);',
+    '  base+=vec3(.77,.95,1.)*light*(.8+.2*sin(t*1.61+sid*124.));',
+    '  rgb=mix(base,cloud.rgb*vec3(.204,.142,.31),.6*cloud.a*smoothstep(.0,.14,v));',
+    '  rgb+=vec3(.196,.397,.584)*(.37*exp(-dist*5.)+1.32*exp(-dist*15.));',
+    '  rgb=mix(rgb,vec3(1.12,1.04,.737),1.-smoothstep(.046,.0475,dist));',
+    '}',
     'gl_FragColor=vec4(rgb,1.);',
     '#include <colorspace_fragment>',
     '}'
@@ -86,7 +98,7 @@
     'void main(){vec4 w=modelMatrix*vec4(position,1.);world=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}'
   ].join('\n');
   const seaFrag=[
-    'varying vec3 world; uniform float t; uniform float dusk; uniform vec3 sun;',
+    'varying vec3 world; uniform float t; uniform float dusk; uniform float night; uniform vec3 sun;',
     'uniform sampler2D noise;',
     'void main(){',
     'vec3 rd=normalize(world-cameraPosition);float dist=length(world-cameraPosition);',
@@ -104,6 +116,11 @@
     'rgb+=vec3(1.,.87,.59)*s*(.15+.68*dusk);',
     'rgb+=vec3(1.,.99,.87)*(.55+1.47*s)*ripples;',
     'rgb=mix(rgb,mix(vec3(.8,.87,.84),vec3(.92,.57,.36),dusk),smoothstep(390.,1900.,dist));',
+    'if(night>.5){',
+    '  rgb=mix(vec3(.007,.034,.083),vec3(.03,.17,.235),clamp(n*.73+n2*.18,0.,1.));',
+    '  rgb+=s*vec3(.09,.18,.35)+ripples*(s+.113)*vec3(.43,.764,1.);',
+    '  rgb=mix(rgb,vec3(.174,.095,.278),smoothstep(90.,1220.,dist));',
+    '}',
     'gl_FragColor=vec4(rgb,1.);',
     '#include <colorspace_fragment>',
     '}'
@@ -129,15 +146,15 @@
   function atmosphere(scene,quality=true){
     const cloud=cloudLayer();
     cloud.wrapS=T.RepeatWrapping;
-    const dusk={value:0},t={value:0},sun={value:V(.23,.402,-.91).normalize()};
+    const dusk={value:0},night={value:0},t={value:0},sun={value:V(.23,.402,-.91).normalize()};
     const sky=mesh(scene,new T.SphereGeometry(1860,48,28),new T.ShaderMaterial({
       vertexShader:skyVert,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false,
-      uniforms:{t,dusk,sun,clouds:{value:cloud}}
+      uniforms:{t,dusk,night,sun,clouds:{value:cloud}}
     }));
     sky.castShadow=sky.receiveShadow=false;
     sky.renderOrder=100;
     const sea=mesh(scene,new T.PlaneGeometry(5100,5100),new T.ShaderMaterial({
-      vertexShader:seaVert,fragmentShader:seaFrag,uniforms:{t,dusk,sun,noise:{value:seaNoise()}}
+      vertexShader:seaVert,fragmentShader:seaFrag,uniforms:{t,dusk,night,sun,noise:{value:seaNoise()}}
     }),620,-1,300);
     sea.rotation.x=-PI*.5;sea.castShadow=sea.receiveShadow=false;
     scene.fog=new T.Fog(0xcce3e7,42,548);
@@ -152,7 +169,17 @@
     const map=key.shadow.camera;
     map.near=.5;map.far=245;
     function setDusk(mood){
-      dusk.value=mood;
+      night.value=mood===2?1:0;
+      dusk.value=mood===1?1:0;
+      if(night.value){
+        scene.fog.color.setHex(0x514c89);
+        ambient.color.setHex(0xabc4ff);
+        ambient.groundColor.setHex(0xb476c7);ambient.intensity=1.045;
+        key.color.setHex(0xb6ecff);key.intensity=1.49;
+        edge.color.setHex(0xff8aab);edge.intensity=.59;
+        sun.value.set(.92,.247,.301).normalize();
+        return;
+      }
       scene.fog.color.copy(blend(0xc6dfea,0xffc5a4,mood));
       ambient.color.copy(blend(0xfffaff,0xd5ccff,mood));
       ambient.groundColor.copy(blend(0xf1c3af,0xf4a785,mood));

@@ -5,7 +5,7 @@
   const {T,V,TAU,clamp,mix,random,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,fish,check,lit}=GP;
   const {sin,cos,PI,sqrt,max,min,pow,abs}=Math;
   const {milk,iris,sable,pink,honey,chestnut,fawn}=brand;
-  const glass=0x486478, wood=0x704933, trim=0xffefd3;
+  const glass=GP.lamp(0x486478,0xf9b765), wood=0x704933, trim=0xffefd3;
   const paints=[
     [0xffaf9f,0xa4514b],[0xfac75d,0xa45531],[0xa8cfbc,0x396657],
     [0xa3c1de,0x35577b],[0xd8b7e0,0x865585],[0xffefd4,0x6c8a76],
@@ -32,7 +32,7 @@
       b.box(frame,x,y,z,w+.37,h+.43,.191);
       b.box(trim,x,y,z+.043,w+.182,h+.23,.18);
       b.box(glass,x,y,z+.086,w,h,.17);
-      b.box(0x82acbf,x,y+.276*h,z+.181,w,.352*h,.016);
+      b.box(GP.lamp(0x82acbf,0xffd09b),x,y+.276*h,z+.181,w,.352*h,.016);
       b.box(trim,x,y,z+.203,.067,h,.072);b.box(trim,x,y+.03,z+.212,w,.067,.078);
       b.box(trim,x,y-h*.5-.178,z+.142,w+.428,.163,.311);
       b.box(trim,x,y+h*.5+.211,z+.146,w+.569,.159,.296);
@@ -143,7 +143,7 @@
       b.box(oak,1.479*s,1.546,0,.223,.872,7.699);
       b.box(0x5d3c34,1.487*s,2.93,0,.081,1.6,7.99);
       for(let i=0;i<8;i++){
-        b.box(0x538490,1.525*s,2.931,-3.62+i*1.032,.123,1.544,.892);
+        b.box(GP.lamp(0x538490,0xffcb72),1.525*s,2.931,-3.62+i*1.032,.123,1.544,.892);
         b.box(milk,1.577*s,2.96,-4.111+i*1.032,.141,1.733,.097);
       }
       b.box(honey,s*1.568,1.903,0,.107,.115,8.088);
@@ -158,7 +158,7 @@
         b.oval(milk,a*.501,3.108,s*4.625,.096,.096,.059);
         b.cylinder(honey,a*1.043,1.518,s*4.68,.21,.132,.21,12,PI/2);
       }
-      b.cylinder(milk,0,1.519,s*4.695,.271,.192,.271,12,PI/2);
+      b.cylinder(GP.lamp(milk,0xffdf8b),0,1.519,s*4.695,.271,.192,.271,12,PI/2);
       b.box(0x433538,0,.826,s*4.716,2.467,.24,.328);
     }
     b.send(car);
@@ -213,6 +213,7 @@
   function downtown(parent,track){
     const rand=random(4007),map=skylineMap();
     const face=new T.MeshLambertMaterial({map,vertexColors:true});
+    parent.userData.skyline=face;
     const block=new Scatter(parent,b=>{
       b.add(new T.BoxGeometry(),0xffffff,0,.5,0,1,1,1,0,0,0,.72,null,[0,0,1,1]);
     },face,false,true,247);
@@ -311,7 +312,7 @@
     b.box(0x3b3135,0,2.27,5.366,11.96,4.483,.297);
     for(let col=-2;col<3;col++){
       b.box(0x5a757b,col*2.24,2.255,5.581,2.015,3.46,.137);
-      b.box(0xd99652,col*2.24,2.654,5.657,1.914,1.492,.103);
+      b.box(GP.lamp(0xd99652,0xe2833f),col*2.24,2.654,5.657,1.914,1.492,.103);
       b.box(0x654533,col*2.24,2.474,5.746,.152,3.652,.125);
       b.box(0x744731,col*2.24,2.474,5.782,2.11,.123,.131);
       b.box(0x87603b,col*2.24,.864,5.773,2.11,.721,.233);
@@ -325,8 +326,8 @@
       for(let col=-2;col<3;col++){
         const x=col*2.296;
         b.box(deep,x,y+1.18,5.552,1.747,2.478,.282);
-        b.box(0x7b9999,x,y+1.17,5.697,1.468,2.19,.092);
-        b.box(0xffdf99,x,y+.66,5.761,1.257,.91,.04);
+        b.box(GP.lamp(0x7b9999,0xa84828),x,y+1.17,5.697,1.468,2.19,.092);
+        b.box(GP.lamp(0xffdf99,0xff9948),x,y+.66,5.761,1.257,.91,.04);
         b.box(accent,x,y+1.125,5.795,.181,2.369,.145);
         b.box(accent,x,y+1.319,5.796,1.516,.143,.144);
       }
@@ -352,7 +353,7 @@
           const y=8.1+j*4.77;
           b.box(tea,0,y-.368,6.252,12.35,.342,1.917);
           b.box(paint,0,y+.447,7.071,12.385,1.16,.225);
-          for(let x=-2;x<3;x++)b.box(0x7b8989,x*2.296,y+1.16,5.576,1.76,2.46,.271);
+          for(let x=-2;x<3;x++)b.box(GP.lamp(0x7b8989,0xf09154),x*2.296,y+1.16,5.576,1.76,2.46,.271);
         }
         b.box(tea,0,height+.46,1.24,13.3,1.45,11.2);
         for(const s of [-1,1])b.box(jade,s*5.29,height+1,1.22,3.5,1.21,11,0,0,s*.27);
@@ -381,9 +382,9 @@
         if(n%3!==1){
           street.on(track,d,lot*s,-.59,-PI*.5*s,1,false);
           street.box(tea,4.81,9.89,7.386,.562,5.84,1.521);
-          street.box(0xffb963,4.81,9.89,8.01,.594,5.73,.326);
+          street.box(GP.lamp(0xffb963,0xffb341),4.81,9.89,8.01,.594,5.73,.326);
           for(let i=0;i<3;i++){
-            street.oval(0xc83621,4.81,8.24+1.66*i,8.139,.758,.784,.68,true);
+            street.oval(GP.lamp(0xc83621,0xfd3413),4.81,8.24+1.66*i,8.139,.758,.784,.68,true);
             street.cylinder(honey,4.81,9.026+1.66*i,8.139,.397,.18,.397,10);
           }
         }

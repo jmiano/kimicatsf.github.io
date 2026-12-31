@@ -56,7 +56,7 @@
     b.cylinder(dark,0,.146,0,.381,.381,.28,6);
     b.cylinder(dark,0,1.917,0,.314,.274,.572,6);
     b.cylinder(0xfc9b43,0,2.395,0,.387,.711,.427,6);
-    b.cylinder(0xffebb0,0,2.489,0,.418,.437,.443,6);
+    b.cylinder(GP.lamp(0xffebb0,0xffc572),0,2.489,0,.418,.437,.443,6);
     for(let i=0;i<6;i++)b.cylinder(scarlet,.401*sin(i*PI/3),2.387,.401*cos(i*PI/3),.037,.677,.037,5);
     b.cylinder(dark,0,2.768,0,.484,.132,.748,6);
     b.cylinder(0x427067,0,2.98,0,.764,.323,.18,6);

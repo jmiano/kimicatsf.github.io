@@ -349,11 +349,9 @@
       box(body,main,0,.83,.66,.395,.247,.438,.076).rotation.x=.216;
       box(body,accent,0,.921,.615,.404,.057,.37,.026).rotation.x=.216;
       orb(body,dark,0,.94,.78,.129,.067,.076);
-      for(const s of [-1,1]){
-        rod(body,main,V(s*.304,.79,.012),V(s*.194,.81,-.456),.099,.078);
-        orb(body,number==='77'?milk:spec.head,s*.194,.81,-.487,.091,.088,.098,20);
-        for(const n of [-1,1])curve(body,0xac8262,[[s*.194+n*.028,.82,-.58],[s*.194+n*.031,.85,-.57]],.004,4,5);
-      }
+      rod(body,main,V(.304,.79,.012),V(.194,.81,-.456),.099,.078);
+      orb(body,number==='77'?milk:spec.head,.194,.81,-.487,.091,.088,.098,20);
+      for(const n of [-1,1])curve(body,0xac8262,[[.194+n*.028,.82,-.58],[.194+n*.031,.85,-.57]],.004,4,5);
       curve(body,dark,[[-.153,.756,-.52],[-.205,.814,-.512],[-.176,.888,-.522],[0,.913,-.53],[.176,.888,-.522],[.205,.814,-.512],[.153,.756,-.52]],.025,26);
       box(body,dark,0,.807,-.508,.312,.094,.056,.019);
       for(const n of [-1,0,1])orb(body,n===0?accent:light,n*.054,.813,-.54,.012,.012,.006,8);
@@ -382,10 +380,52 @@
     jump.traverse(o=>{if(o.isMesh)o.castShadow=false});
     jump.add(shadowShell.clone());
   }
+  // Kimi takes his left paw off the wheel to wave. Keep the elbow on a
+  // two-link chain so that the wrist can move without stretching the sleeve.
+  function wavingPaw(body,spec){
+    const shoulder=V(-.287,.766,-.091),hand=group(body);
+    const paw=group(hand);
+    orb(paw,milk,0,0,0,.106,.097,.093,20);
+    orb(paw,pink,0,-.016,-.082,.052,.043,.017,14);
+    for(let i=-1;i<=1;i++){
+      const x=i*.057,y=.067-.019*abs(i);
+      orb(paw,milk,x,y,0,.042,.048,.076,14);
+      orb(paw,pink,x,y,-.067,.019,.025,.012,12);
+    }
+    weld(paw);
+    const cloth=enamel(spec.body);
+    const span=.376;
+    const upper=cyl(body,cloth,0,0,0,.096,span,.084,16);
+    const elbow=orb(body,cloth,0,0,0,.084,.084,.084,14);
+    const lower=cyl(body,cloth,0,0,0,.084,span,.076,16);
+    const cuff=cyl(body,enamel(spec.trim),0,0,0,.084,.083,.083,16);
+    const yAxis=V(0,1,0),target=V(),mid=V(),aim=V(),pole=V(),normal=V();
+    function joint(bone,a,b){
+      bone.position.copy(a).lerp(b,.5);
+      bone.quaternion.setFromUnitVectors(yAxis,normal.copy(b).sub(a).normalize());
+    }
+    return (wave,sway)=>{
+      target.set(mix(-.194,-.84+.067*sway,wave),
+        mix(.811,1.202+.067*sway,wave),mix(-.487,-.101,wave));
+      const length=aim.copy(target).sub(shoulder).length();
+      aim.normalize();
+      pole.set(-1,-1,.25).addScaledVector(aim,-pole.dot(aim)).normalize();
+      const height=sqrt(Math.max(0,span**2-(length*.5)**2));
+      mid.copy(shoulder).lerp(target,.5).addScaledVector(pole,height);
+      joint(upper,shoulder,mid);
+      joint(lower,mid,target);
+      elbow.position.copy(mid);
+      cuff.quaternion.copy(lower.quaternion);cuff.position.copy(mid).lerp(target,.722);
+      hand.position.copy(target);
+      hand.rotation.set(mix(-1.37,.035,wave),mix(-.5,.59,wave),wave*(.187-.411*sway));
+      hand.scale.setScalar(.95+.347*wave);
+    };
+  }
   function createCar(specIndex=0,number='77',hi=true){
     const spec=liveries[specIndex];
     const root=group(), ground=group(root),jump=group(root),body=group(jump);
     coachwork(body,spec,number,hi);
+    const wavePaw=hi?wavingPaw(body,spec):null;
     const {head,eyes}=makeDriver(body,spec,number,hi);
     const wheels=[];
     shadow(ground,0,.035,3.26,5.24);
@@ -399,12 +439,13 @@
     weld(ground);
     if(!hi)weld(jump);
     addCaster(jump);
-    function pose(time,spin=0,steer=0,look=0,lift=0,pitch=0,roll=0,blink=0,twist=0){
+    function pose(time,spin=0,steer=0,look=0,lift=0,pitch=0,roll=0,blink=0,twist=0,wave=0){
       // The twist pivots around the cockpit; the contact patch stays over the lane.
       jump.position.set(.78*sin(twist),lift+.78*(1-cos(twist)),0);
       jump.rotation.set(pitch,0,twist);
       ground.scale.setScalar(1/(1+lift*.07));
       if(!hi){jump.rotation.z+=roll;return}
+      wavePaw(wave,sin(time*10.47));
       body.rotation.z=roll;
       body.position.y=.004*sin(time*16);
       head.rotation.y=look;

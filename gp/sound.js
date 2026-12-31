@@ -5,7 +5,7 @@
   const GP=KimiGP;
   const {clamp,mix,random}=GP;
   const {min,max,sin,abs}=Math;
-  const clips={track:'gp/audio/bay-rush.mp3',gold:'gp/audio/golden-hour.mp3',pit:'gp/audio/pit.mp3',voice:'gp/audio/meows.mp3',purr:'assets/kimi-purr.mp3'};
+  const clips={night:'gp/audio/midnight.mp3',track:'gp/audio/bay-rush.mp3',gold:'gp/audio/golden-hour.mp3',pit:'gp/audio/pit.mp3',voice:'gp/audio/meows.mp3',purr:'assets/kimi-purr.mp3'};
   const calls=[[.47,.956],[2.97,.78],[5.69,1.14]];
   const gain=(ctx,out,v=1)=>{
     const node=ctx.createGain();node.gain.value=v;node.connect(out);return node;
@@ -172,9 +172,10 @@
       env.gain.setTargetAtTime(0,t+(length-.105)/rate,.028);
       src.start(t,offset,length);
     }
+    songFor(mode){return mode===3?'night':mode===1?'gold':'track'}
     start(mode){
       if(!this.ctx)return;
-      this.song=mode===1?'gold':'track';
+      this.song=this.songFor(mode);
       this.load('pit');
       this.lastPass=this.bell=-10;
       this.gear=0;this.roll=this.started=true;
@@ -282,6 +283,11 @@
           break;
         case 'twist':
           this.sweep(251,1189,.389,.145);this.hiss(2641,337,.59,.34);break;
+        case 'midnight':
+          this.sample('voice',2);
+          this.hiss(514,2210,.7,.62);
+          this.sweep(177,1094,.55,.18,'triangle');
+          break;
         case 'seven':
           this.sample('voice',value===3?2:0);
           this.hiss(478,4241,.64,.22,3.4);

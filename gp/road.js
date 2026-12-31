@@ -159,7 +159,93 @@
       }
     };
   }
+  // Each stripe leads to a waterfront pit building, just past the timing line.
+  // Face the two façades in opposite directions so both events have an arrival.
+  function garages(parent,track){
+    for(const reverse of [false,true]){
+      const root=group(parent);
+      track.place(root,track.length+101,0,0,reverse);
+      const b=new Batch(),panels=new Batch();
+      const red=0xae4734,steel=0x2c544f,deep=0x173039,brass=0xc88738;
+      const pane=GP.lamp(0x529a9b,0xffbb5b);
+      const bulbs=GP.lamp(milk,0xffd587);
+      b.box(0x887363,0,-5.06,-6,78,9.52,41);
+      b.box(0x344344,0,6.1,-12.3,66,13,23);
+      for(const s of [-1,1]){
+        for(const x of [10.4,17.7,25,32.3]){
+          b.box(steel,s*x,6,0,1.33,13.68,2.27);
+          b.box(milk,s*x,7,.26,1.19,11.15,1.95);
+          b.box(honey,s*x,10.948,.29,1.506,.465,2.28);
+          b.box(steel,s*x,12.702,.29,1.707,.554,2.53);
+        }
+        for(const x of [14.05,21.35,28.65]){
+          b.box(iris,s*x,6,-.11,6.17,13,1.26);
+          b.box(red,s*x,6.9,1.09,6.335,.393,2.59,.213);
+          b.box(steel,s*x,8.85,.593,5.537,3.216,.253);
+          b.box(steel,s*x,3.2,.593,5.57,5.81,.246);
+          for(const dx of [-1.72,0,1.72]){
+            b.box(pane,s*x+dx,8.85,.734,1.586,2.844,.154);
+            b.box(0x386569,s*x+dx,3.3,.734,1.589,5.4,.141);
+          }
+          b.box(steel,s*x,8.79,.862,5.47,.154,.113);
+          for(let y=1;y<6;y+=.636)b.box(0x27575e,s*x,y,.823,5.41,.097,.104);
+        }
+        b.box(red,s*21.1,13.14,-9.7,24.867,.882,23.7);
+        b.box(milk,s*21.1,12.51,1.21,24.486,.429,1.064);
+        b.beam(steel,s*9.884,4.128,.43,s*6.994,7.13,.43,.644,.69);
+        b.box(iris,s*10.1,7.385,.435,1.723,15.48,2.238);
+        b.box(steel,s*10.1,15.02,.435,2.14,.634,2.5);
+        b.box(honey,s*10.1,15.471,.435,1.921,.328,2.14);
+        b.cylinder(steel,s*10.1,19.806,.51,.124,8.136,.124);
+        b.oval(brass,s*10.1,23.953,.51,.271);
+        panels.card(s*12.529,22.479,.52,4.858,2.61,0,0,0,[0,0,.5,.5]);
+        b.box(milk,s*9.553,3.854,0,.46,7.94,3.471);
+        for(let z=0;z>=-22;z-=4)b.box(bulbs,s*6.9,6.289,z,3.657,.135,.44);
+        // Hanging festival lights, with a catenary drop along the promenade.
+        for(let k=0;k<=6;k++){
+          const z=4+k*7.31;
+          b.cylinder(steel,s*10.68,4.03,z,.164,8.17,.116);
+          b.oval(bulbs,s*10.68,8.21,z,.26);
+          if(k>0)for(let j=0;j<5;j++){
+            const z0=z-7.31+j*1.462;
+            const y0=8.11-.89*sin(j*PI/5),y1=8.11-.89*sin((j+1)*PI/5);
+            b.beam(steel,s*10.68,y0,z0,s*10.68,y1,z0+1.462,.043);
+            b.oval(GP.lamp(j%2?pink:milk,j%2?0xff7774:0xffdb96),s*10.68,y0-.212,z0,.153,.222,.153);
+          }
+        }
+      }
+      b.box(steel,0,10.59,0,20.167,7.695,1.49);
+      b.box(milk,0,12.15,.596,20.63,6.85,.837);
+      b.box(steel,0,15.385,.623,20.768,.73,1.003);
+      b.box(iris,0,14.78,1.13,19.076,.31,.148);
+      b.box(steel,0,9.37,.66,19.77,.551,.832);
+      b.box(brass,0,9.83,1.116,17.97,.199,.14);
+      b.box(red,0,7.941,.678,19.95,.345,3.875,.174);
+      for(let j=-9;j<=9;j++)b.oval(bulbs,j,7.502,2.548,.132);
+      b.cylinder(steel,0,17.1,.663,3.03,1.499,3.03,32,PI*.5);
+      b.cylinder(brass,0,17.1,1.463,2.741,.293,2.741,32,PI*.5);
+      b.cylinder(milk,0,17.1,1.66,2.389,.269,2.389,32,PI*.5);
+      for(const s of [-1,1]){
+        for(let i=0;i<3;i++)b.box(steel,s*(4.034-.33*i),16.467+i*.64,1.232,4.787-i*.714,.385,.355);
+        b.oval(bulbs,s*8.413,12.277,1.02,.387,.387,.239,true);
+      }
+      b.send(root,GP.cityMat,false);
+      const signs=texture(1024,512,(c,w,h)=>{
+        c.fillStyle=cream;c.fillRect(0,0,w,h);
+        c.font='1000 200px "DM Sans",sans-serif';
+        c.textAlign='center';c.textBaseline='middle';
+        c.fillStyle='#204846';
+        c.fillText(reverse?'FORT PAW':'PIER 77',512,140,947);
+        check(c,0,256,512,256,4,chocolate,cream);
+        paw(c,768,382,105,'#204846');
+      });
+      panels.card(0,12.31,1.192,15.11,3.84,0,0,0,[0,.5,1,.5]);
+      panels.card(0,17.1,1.827,3.18,3.18,0,0,0,[.5,0,.5,.5]);
+      panels.send(root,new T.MeshLambertMaterial({map:signs,emissive:0x15100c}),false);
+    }
+  }
   function road(parent,track){
+    garages(parent,track);
     const map=asphalt();
     const tarmac=new T.MeshPhongMaterial({map,vertexColors:true,color:0xfaf9ff,specular:0x4c4a50,shininess:15});
     const boards=new T.MeshLambertMaterial({map:railMap(),side:T.DoubleSide});
@@ -223,7 +309,7 @@
     }
     lines.send(parent,GP.cityMat,false);
     const lamps=gates(parent,track);
-    return {map,lamps};
+    return {map,lamps,headlamps:GP.headlamps(tarmac)};
   }
   function markers(parent,track){
     const rand=random(777);
@@ -269,7 +355,7 @@
       b.beam(steel,0,5.53,0,.835,6.486,0,.074);
       b.box(steel,.65,6.557,0,1.614,.175,.182);
       b.cylinder(steel,1.33,6.33,0,.39,.266,.203,10);
-      b.oval(0xfff3cb,1.33,6.139,0,.275,.286,.275,true);
+      b.oval(GP.lamp(0xfff3cb,0xffdc96),1.33,6.139,0,.275,.286,.275,true);
     });
     for(const s of [-1,1]){
       for(let d=-67;d<track.length+53;d+=14.2){

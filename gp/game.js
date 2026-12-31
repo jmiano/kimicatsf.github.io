@@ -253,7 +253,7 @@
       this.dirty=true;
     }
     primeMusic(){
-      if(this.profile.music&&this.profile.sound)this.sound.prime(this.mode===1?'gold':'track');
+      if(this.profile.music&&this.profile.sound)this.sound.prime(this.sound.songFor(this.mode));
       if(this.profile.sfx&&this.profile.sound)this.sound.prime('pit');
     }
     petKimi(){
@@ -332,11 +332,12 @@
     }
     choose(step){
       this.mode=GP.mod(this.mode+step,GP.events.length);
-      const {title,description,reverse}=GP.events[this.mode];
+      const {title,description,reverse,hunt}=GP.events[this.mode];
       el('event-title').innerText=title;
       el('event-desc').innerText=description;
       [...el('dots').children].forEach((node,i)=>node.classList.toggle('on',i===this.mode));
-      this.view.setDusk(reverse?1:0);
+      el('event-title').classList.toggle('long',!!hunt);
+      this.view.setDusk(hunt?2:reverse?1:0);
       this.dirty=true;
     }
     garage(){
@@ -431,12 +432,14 @@
       }
       this.save();
       this.phaseTo('post');
-      const victory=r.rank===1&&!r.event.trial;
+      const enough=!r.event.hunt||r.fish>=77;
+      const victory=r.rank===1&&!r.event.trial&&enough;
       const podium=r.rank+GP.suffix(r.rank)+' place';
       const result=r.event.trial?(best?'New best!':'Time trial'):victory?'Victory!':podium;
-      const message=awards.length?awards.join(' + ')+' unlocked in the garage.':
+      const message=!enough?(77-r.fish)+' more fish needed for a Midnight win.':
+        awards.length?awards.join(' + ')+' unlocked in the garage.':
         r.event.trial?best?'Your next race will follow this ghost.':'Your ghost was '+(r.time-old).toFixed(2)+' s ahead.':
-        victory?'Car 77 takes the flag.':r.rank<=3?'On the podium with the fastest cats.':'Pounce through the pack on the next run.';
+        victory?r.event.hunt?'You got the fish and the flag!':'Car 77 takes the flag.':r.rank<=3?'On the podium with the fastest cats.':'Pounce through the pack on the next run.';
       el('result-event').innerText=r.event.title+'  /  '+(r.event.trial?'Solo':r.rank+' of 7');
       el('result-title').innerText=result;
       el('result-note').innerText=message;

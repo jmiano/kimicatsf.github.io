@@ -27,6 +27,38 @@
     return low;
   }
 
+  // The race is final at the timing line. Animate a separate cool-down so
+  // replay, timing and the player's personal best always use the same snapshot.
+  function parkField(race){
+    const entrants=race.rivals.map(r=>({...r}));
+    const chasing=entrants.filter(r=>r.d<=race.length).sort((a,b)=>b.d-a.d);
+    for(let i=0;i<chasing.length;i+=2){
+      const row=chasing.slice(i,i+2).sort((a,b)=>a.x-b.x);
+      for(const [lane,car] of row.entries()){
+        car.slot=8.4+i*3.16+lane*.63;
+        car.lane=(lane?1:-1)*(2.5+i*.68);
+      }
+    }
+    return entrants;
+  }
+  function rollOut(race,field,after,coast){
+    const time=after*after/(after+.53);
+    const settle=1-Math.exp(-time*1.12);
+    for(let i=0;i<field.length;i++){
+      const car=field[i],r=race.rivals[i];
+      const advance=car.slot?coast+settle*(race.length-r.d-car.slot):after*max(39,r.v);
+      car.d=r.d+advance;car.spin=r.spin+advance;
+      car.x=mix(r.x,car.lane||r.x,settle);
+      car.lift=r.lift*clamp(1-after*3.4);
+      car.yaw=r.yaw*(1-settle);car.steer=r.steer*(1-settle);
+      car.roll=r.roll*(1-settle);car.pitch=r.pitch*(1-settle);
+      car.boost=0;car.v=r.v;car.vx=0;
+    }
+    // A tightly bunched field may have to fan out before it has formed rows.
+    for(let i=0;i<field.length;i++){
+      for(let j=i+1;j<field.length;j++)race.separate(field[i],field[j]);
+    }
+  }
   class View{
     constructor(canvas,track,compact){
       this.track=track;
@@ -100,6 +132,9 @@
     setDusk(value){
       if(this.mood===value)return;
       this.mood=value;this.env.setDusk(value);
+      GP.night.value=value===2?1:0;
+      if(value===2&&!this.night)this.night=GP.makeNight(this.scene,this.track,this.buildings);
+      this.night?.(value===2);
     }
     resize(){
       const w=max(1,this.canvas.clientWidth),h=max(1,this.canvas.clientHeight);
@@ -117,7 +152,7 @@
       this.renderer.shadowMap.enabled=factor>.65;
     }
     reset(race){
-      this.setDusk(race.reverse?1:0);
+      this.setDusk(race.event.hunt?2:race.reverse?1:0);
       this.fx.reset();this.items.reset(race);
       if(!this.rivals.length&&race.rivals.length){
         for(const other of race.rivals){
@@ -128,14 +163,14 @@
         }
       }
       this.twitch=this.jumpKick=this.yawOffset=this.spin=0;
-      this.level=this.arrival=0;
+      this.level=this.arrival=0;this.parked=null;
     }
     draw(clock,pos,dir,hero){
       const camera=this.camera;
       const low=this.factor<.79;
       this.env.update(clock,camera,pos,dir,hero);
       this.scene.fog.near=hero?150:31;
-      this.scene.fog.far=hero?695:low?348:535;
+      this.scene.fog.far=hero?695:low?348:this.mood===2?468:535;
       for(const update of this.updates)update(clock,camera);
       for(const {o,center,r,distance,casts} of this.cells){
         const maxD=hero?distance:low&&distance<610?distance*.74:distance;
@@ -165,10 +200,13 @@
       this.driver.root.visible=true;
       if(this.driver.light)this.driver.light.root.visible=false;
       this.driver.root.rotation.set(0,0,0);
-      const blink=max(0,1-abs(((clock+.4)%4.36)-2.19)*13);
-      this.driver.pose(t,.19,.148+sin(t*.72)*.14,.492+.127*sin(t*.729),pet*.125,0,.014*sin(t*.43),max(blink,pet));
+      const blink=max(0,1-abs(((t+.4)%4.36)-2.19)*13);
+      const greeting=ease(clamp((t-.36)*2.5))*ease(clamp((2.382-t)*2.67));
+      const wave=max(greeting,ease(clamp(pet*5.41)));
+      this.driver.pose(t,.19,.148+sin(t*.72)*.14,.492+.127*sin(t*.729),pet*.125,0,.014*sin(t*.43),max(blink,pet),0,wave);
       this.driver.head.rotation.z-=pet*.26;
       this.driver.jets(0,0);
+      GP.runningLights(this.driver,this.mood===2);
       // Keep the car's entire silhouette in view beside the controls, or above them on a phone.
       const span=8.06;
       const width=narrow?max(5.17,8.10*a):max(span,4.45*a);
@@ -199,10 +237,12 @@
         this.driver.light.root.visible=light;
       }
       const driver=light?this.driver.light:this.driver;
+      GP.runningLights(driver,this.mood===2);
       const p=race.p,rev=race.reverse,t=this.reduced?0:clock;
       if(player.parent!==this.scene)this.scene.add(player);
       this.entrants.visible=true;this.vista.visible=false;
       this.road.lamps(rev,lights);
+      this.road.headlamps(p.d,p.x);
       camera.clearViewOffset();
       const finishStep=clamp(after/1.58);
       const coast=race.done?27*(1-Math.exp(-after*1.645)):0;
@@ -222,22 +262,29 @@
       driver.root.rotation.y=yaw;
       const twist=this.reduced?0:(p.twist||0);
       const blink=race.done&&after>2&&!this.reduced?max(0,1-abs(((after-2)%3.36)-1.88)*14):0;
-      driver.pose(t,p.spin+coast,turn,-turn*.245+finishStep*.364,lift,p.pitch*(1-finishStep),p.roll,blink,twist);
+      const wave=race.done&&!this.reduced?ease(clamp((after-1.59)*2.54))*ease(clamp((4.287-after)*2.7)):0;
+      driver.pose(t,p.spin+coast,turn,-turn*.245+finishStep*.364,lift,p.pitch*(1-finishStep),p.roll*(1-finishStep),blink,twist,wave);
       driver.jets(clock,race.done?0:this.level);
+      if(race.done){
+        this.parked??=parkField(race);
+        rollOut(race,this.parked,after,coast);
+      }
+      const field=race.done?this.parked:race.rivals;
       for(let i=0;i<this.rivals.length;i++){
-        const r=race.rivals[i],other=this.rivals[i];
+        const r=field[i],other=this.rivals[i];
         other.root.visible=other.low.visible=false;
         if(!r)continue;
-        const gap=r.d-p.d;
-        if(gap>234||gap< -64)continue;
+        const gap=r.d-d;
+        if(gap>234||gap< -64||r.d>track.length+116)continue;
         if(!race.done&&!lookBack&&!director&&gap< -2.25&&r.lift-p.lift>1.1&&abs(p.x-r.x)<2.04)continue;
         const close=Math.abs(gap)<(this.factor<.79?34:61);
         const o=close?other.root:other.low;
         o.visible=true;
-        track.place(o,r.d+coast,r.x,.023+(close?0:r.lift),rev);
+        track.place(o,r.d,r.x,.023+(close?0:r.lift),rev);
         o.rotateY(r.yaw);
         if(close){
-          other.pose(t+i,r.spin+coast,r.steer,-r.steer*.16,r.lift,r.pitch,r.roll);
+          GP.runningLights(other,this.mood===2);
+          other.pose(t+i,r.spin,r.steer,-r.steer*.16,r.lift,r.pitch,r.roll);
           other.jets(clock,r.boost>0?.699:0);
         }
       }

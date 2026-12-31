@@ -478,3 +478,8 @@
 @media (max-aspect-ratio:99/100){
   #results .more { margin-top:1.42em }
 }
+
+#event-title.long { font-size:2.06em }
+@media (max-height:550px) and (orientation:landscape){
+  #event-title.long { font-size:2.14em }
+}

@@ -173,7 +173,7 @@
       if(!reduce){
         for(const evt of tokens){
           if(evt.type==='fish')fan(q,'reward',11,1.032+p.lift);
-          if(evt.type==='seven')fan(q,'reward',42,1.523+p.lift);
+          if(evt.type==='seven'||evt.type==='midnight')fan(q,'reward',42,1.523+p.lift);
           if(evt.type==='yarn'||evt.type==='swat')fan(q,'yarn',33,.26);
           if(['pad','ramp','pounce','pass','tow','launch','twist','fourpaw'].includes(evt.type))fan(q,'pounce',18,.42);
           if(evt.type==='land')fan(q,'reward',17,.056);

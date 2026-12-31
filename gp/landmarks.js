@@ -8,6 +8,7 @@
   function bridge(parent,track){
     const red=0xd44929,vermillion=0xf45e30,shade=0x932f26,steel=0x993728;
     const towers=[121,396];
+    const lights=parent.userData.lights=[];
     // Art Deco stepped tower legs, portal beams and recessed ribs.
     for(const d of towers){
       const b=new Batch();
@@ -70,6 +71,7 @@
         p.y=16+elevation(d);
         if(prev)b.beam(red,...prev.toArray(),...p.toArray(),.482,.482,true);
         prev=p;
+        lights.push([p.clone().add(V(0,.418,0)),1.495,0xffb259]);
         if((d+18)%10.5===0){
           b.beam(steel,p.x,14.96,p.z,p.x,p.y,p.z,.109,.109,true);
           b.cylinder(shade,p.x,p.y,p.z,.595,.66,.595,8);
@@ -96,10 +98,11 @@
         }
         for(const h of [.72,1.64])sockets.box(red,0,h,-8.8,.179,.109,17.86);
         if(d%35.2<.25){
+          lights.push([track.point(d,s*9.58,7.29),3.21,0xffc578]);
           sockets.cylinder(steel,0,3.36,0,.118,6.9,.093,8);
           sockets.beam(steel,0,6.64,0,-s*.77,7.45,0,.177);
           sockets.box(steel,-s*1.04,7.45,0,1.09,.19,.402);
-          sockets.box(0xffe9b7,-s*1.04,7.331,0,.95,.122,.37);
+          sockets.box(GP.lamp(0xffe9b7,0xffdc8b),-s*1.04,7.331,0,.95,.122,.37);
         }
       }
     }
@@ -124,7 +127,7 @@
   const {T,V,TAU,random,clamp,mix,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,fish,check,lit}=GP;
   const {PI,cos,sin}=Math;
   const {milk,iris,sable,honey,pink,fawn}=brand;
-  const pale=0xffdcaa,stone=0xc1a58b, tiles=0xbb613b, windowColor=0x526273;
+  const pale=0xffdcaa,stone=0xc1a58b, tiles=0xbb613b, windowColor=GP.lamp(0x526273,0xf7b973);
   function ferryBuilding(parent,track){
     const b=new Batch(),art=new Batch();
     b.on(track,2456,42,-.74,-PI/2,1,false);
@@ -169,7 +172,7 @@
       }
       const r=7.393;
       b.cylinder(0x654e3c,x*r,28.199,1.267+z*r,4.927,.819,4.927,36,PI*.5,a);
-      b.cylinder(milk,x*(r+.462),28.199,1.267+z*(r+.462),4.311,.15,4.311,36,PI*.5,a);
+      b.cylinder(GP.lamp(milk,0xffd591),x*(r+.462),28.199,1.267+z*(r+.462),4.311,.15,4.311,36,PI*.5,a);
       // Both hands point at 7:07 for Kimi's birthday.
       for(let n=0;n<12;n++){
         const t=n*TAU/12;
@@ -254,7 +257,7 @@
     const support=new Batch(),turning=group(wheel),frame=new Batch();
     for(const s of [-1,1]){
       for(const i of [-1,1])support.beam(milk,s*13,-32,i*7,0,0,i*3.21,1.44,1.39);
-      for(const r of [20,22.45,23.94])frame.ring(r===22.45?0xda573b:milk,0,0,1.915*s,r,.236,64);
+      for(const r of [20,22.45,23.94])frame.ring(GP.lamp(r===22.45?0xda573b:milk,r===22.45?0xca2850:0xffcb5f),0,0,1.915*s,r,.236,64);
       frame.ring(0xe9a257,0,0,2.018*s,5,.523,28);
     }
     support.box(0x795749,0,-25.1,0,41,1.92,28.7);
@@ -262,14 +265,14 @@
     const gondolas=[];
     for(let n=0;n<20;n++){
       const a=TAU*n/20,x=sin(a)*23.08,y=cos(a)*23.08;
-      frame.beam(milk,0,0,0,x,y,1.443,.276);
+      frame.beam(GP.lamp(milk,0x8ef5ef),0,0,0,x,y,1.443,.276);
       frame.beam(0xee9277,0,0,0,x,y,-1.443,.29);
       frame.beam(0xdc4d3a,x,y,-2.101,x,y,2.101,.384);
       frame.beam(milk,x,y,1.917,sin(a+TAU/20)*23.08,cos(a+TAU/20)*23.08,-1.917,.22);
       const gondola=group(turning,x,y,0),cab=new Batch();
       const c=[0xe95237,honey,0x36aaa6,pink][n%4];
       cab.box(c,0,-2.42,0,3.3,1.676,3.83);
-      cab.box(0x486b81,0,-.98,0,3.054,1.318,3.6);
+      cab.box(GP.lamp(0x486b81,0xffc967),0,-.98,0,3.054,1.318,3.6);
       cab.box(c,0,-.214,0,3.27,.36,3.928);
       for(const s of [-1,1])cab.box(milk,1.47*s,-.987,0,.174,1.4,3.712);
       cab.send(gondola,GP.cityMat,false);

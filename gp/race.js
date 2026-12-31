@@ -8,7 +8,8 @@
   const events=[
     {id:'rush',title:'Bay Rush',description:'Seven cats. First to the flag wins.',reverse:false},
     {id:'dusk',title:'Golden Hour',description:'Race in reverse against a faster grid.',reverse:true},
-    {id:'trial',title:'Time Trial',description:'Chase your best ghost on a clear track.',trial:true,reverse:false}
+    {id:'trial',title:'Time Trial',description:'Chase your best ghost on a clear track.',trial:true,reverse:false},
+    {id:'night',title:'Midnight Zoomies',description:'Finish first with at least 77 fish.',hunt:true,reverse:false}
   ];
   const grid=[
     {name:'Sunny',number:'17',paint:1},
@@ -86,7 +87,7 @@
       this.charges=1;this.sevens=0;this.fish=0;
       this.draft=0;this.slide=0;this.sliding=false;
       this.pounces=0;this.drifts=0;this.flips=0;this.biggestLeap=0;this.airtime=0;this.passes=0;
-      this.cool=0;this.slideLevel=0;
+      this.cool=0;this.slideLevel=0;this.maxDrift=0;
       this.perfect=false;this.streak=0;this.bestStreak=0;this.harvest=0;
       this.zone=zone(this.forward(0));this.queue=[];this.tape=[0,0,0,0,0];
       this.ghost=ghost;this.split=0;this.topSpeed=0;
@@ -176,7 +177,7 @@
           case 'fish':
           case 'seven': {
             const lucky=it.type==='seven';
-            const radius=lucky?2.36:(p.boost>0?3.25:2.16);
+            const radius=lucky?2.36:(p.boost>0?3.25:2.16)+(this.event.hunt?.52:0);
             if(dx>radius || abs(dz)>1.85)break;
             it.taken=true;
             if(lucky){
@@ -189,6 +190,10 @@
               this.harvest=2.75;
               this.refill(.1);
               p.v=min(75,p.v+1.3);
+              if(this.event.hunt&&this.fish===77){
+                p.boost=max(p.boost,2.22);
+                this.refill(1.5);this.emit('midnight');
+              }
               this.emit('fish',this.streak);
             }
             break;
@@ -252,7 +257,7 @@
         this.slide+=dt*(handbrake?1.98:1);
         const level=this.slide>.86?3:this.slide>.52?2:this.slide>.258?1:0;
         if(level>this.slideLevel){
-          this.sliding=true;this.slideLevel=level;this.emit('drift',level);
+          this.sliding=true;this.slideLevel=level;this.maxDrift=max(this.maxDrift,level);this.emit('drift',level);
         }
       }else{
         if(this.sliding && p.wall<=0 && p.hit<=0){
@@ -275,6 +280,56 @@
       for(const k of ['boost','wall','hit'])p[k]=max(0,p[k]-dt);
       this.cool=max(0,this.cool-dt);
     }
+    // Short-range contact on the banked ribbon. Resolve along the nearest clear
+    // axis. Repeating the pass propagates a three-car squeeze through the pack.
+    separate(a,b){
+      if(abs(a.d-b.d)>5.1||abs(a.x-b.x)>2.84||abs(a.lift-b.lift)>1.54)return;
+      const curvature=this.bend((a.d+b.d)*.5);
+      const scale=clamp(1-curvature*(a.x+b.x)*.5,.76,1.245);
+      const gap=abs(a.d-b.d)*scale;
+      const length=3.72;
+      if(gap>=length)return;
+      const yaw=abs(a.yaw-b.yaw);
+      const width=2.18+min(.47,yaw*1.05)-.22*clamp((gap-2.66)/.88);
+      const dx=a.x-b.x;
+      const overlap=width-abs(dx);
+      if(overlap<=0)return;
+      const player=a===this.p;
+      const front=a.d>=b.d?a:b,back=front===a?b:a;
+      if(gap>2.32&&length-gap<overlap){
+        // A nose-to-tail impact regulates closing speed. Never push the human
+        // backwards or let a pursuing rival push them across the finish line.
+        const v=max(0,back.v-front.v);
+        if(back===this.p){
+          front.d+=(length-gap)/scale;
+          front.v+=v*(back.boost>.04?.84:.55);
+          back.v-=v*(back.boost>.04?.04:.31);
+        }else{
+          back.d-=(length-gap)/scale;
+          back.v-=v*.914;
+        }
+      }else{
+        const side=sign(dx)||1;
+        const impulse=min(4,max(0,(b.vx-a.vx)*side)*.59);
+        const share=player?(a.boost>0?.032:.214):.5;
+        const limitA=player?EDGE:7.09;
+        const pushA=min(limitA-a.x*side,share*overlap);
+        const pushB=min(7.09+b.x*side,overlap-pushA);
+        b.x-=side*pushB;
+        a.x=clamp(a.x+side*(overlap-pushB),-limitA,limitA);
+        a.vx+=side*impulse*2*share;
+        b.vx-=side*impulse*2*(1-share);
+      }
+    }
+    settleTraffic(){
+      for(let pass=0;pass<3;pass++){
+        for(let i=0;i<this.rivals.length;i++){
+          const a=this.rivals[i];
+          for(let j=i+1;j<this.rivals.length;j++)this.separate(a,this.rivals[j]);
+          this.separate(this.p,a);
+        }
+      }
+    }
     opponents(dt){
       const p=this.p, hard=this.reverse;
       let drafting=false,ahead=0;
@@ -284,26 +339,34 @@
         const chicane=sin(car.d*.012+i*2.438);
         let aim=clamp(look*260,-3.1,3.1)+2.1*chicane+(i%2?.81:-.81);
         // Pick a clean lane to pass slower traffic.
+        let ceiling=Infinity;
         for(const other of this.rivals){
-          if(other!==car && other.d>=car.d && other.d-car.d<12 && abs(other.x-aim)<2.45){
-            aim=other.x+(other.x<car.x?2.8:-2.8);
+          if(other===car)continue;
+          const gap=other.d-car.d;
+          if(gap<0||gap>=16)continue;
+          if(abs(other.x-aim)<2.74){
+            const pass=abs(other.x)>3.26?-sign(other.x):sign(car.x-other.x)||(i%2?-1:1);
+            aim=other.x+pass*2.94;
+          }
+          if(abs(other.x-car.x)<2.07&&gap<10){
+            ceiling=min(ceiling,other.v+1.91*max(0,gap-3.6));
           }
         }
         if(abs(p.d-car.d)<12.8 && abs(p.x-aim)<2.56 && p.lift<1.3){
           // Leave a car's width on the straight rather than shoving the driver repeatedly.
           const away=abs(p.x)>4.13?-sign(p.x):sign(car.x-p.x)||(i%2?1:-1);
-          aim=p.x+away*2.91;
+          aim=p.x+away*3.19;
         }
         aim=clamp(aim,-5.7,5.7);
         car.vx=damp(car.vx,clamp((aim-car.x)*2.55,-7.8,7.8),5,dt);
-        car.x=clamp(car.x+car.vx*dt,-6.68,6.68);
+        car.x=clamp(car.x+car.vx*dt,-7.09,7.09);
         // The field spends its boost early, then saves for a sprint. Apply a bounded
         // catch-up modifier to the target, still subject to acceleration and corner speed.
         const tow=clamp((p.d-car.d)*.18,-5.4,11);
         const push=1-clamp((car.d-1124)/1236);
         const burst=(sin(car.d*.015+i*7.8)>.695&&t>3)||car.air>0;
         const pace=(hard?64.8:58.6)*car.skill + (burst?11.6:0) + (hard?2:8)*push + tow + 5.5*sin(car.d*.009+i*1.74);
-        const target=this.limit(car,min(hard?75:73,pace));
+        const target=min(ceiling,this.limit(car,min(hard?75:73,pace)));
         const gain=car.v<target?(t<2.7?23.4-i*.66:12.8+i*.32):20;
         car.v+=clamp(target-car.v,-gain*dt,gain*dt);
         car.steer=clamp(car.vx*.088+look*30,-1,1);
@@ -316,23 +379,26 @@
         }
         car.spin+=car.v*dt;car.lock=max(0,car.lock-dt);
         this.leap(car,dt);
-        if(!car.finish&&car.d>=this.length)car.finish=t;
         const dz=car.d-p.d,dx=car.x-p.x;
-        if(dz>0)ahead++;
-        if(dz>3.35 && dz<19 && abs(dx)<2.12)drafting=true;
-        if(abs(dz)<3.13 && abs(dx)<2.01 && abs(p.lift-car.lift)<1.45 && !car.lock){
+        if(abs(dz)<3.66 && abs(dx)<2.215 && abs(p.lift-car.lift)<1.45 && !car.lock){
           const s=sign(dx)||1;
           if(p.boost>.01){
-            car.x=clamp(car.x+s*1.31,-6.55,6.55);car.v*=.91;
+            car.vx+=s*6;car.v*=.925;
             this.emit('pass');
           }else{
-            p.x=clamp(p.x-s*.44,-EDGE,EDGE);
-            p.vx-=s*5;car.x=clamp(car.x+s*.64,-6.65,6.65);
-            if(dz>1.4)p.v*=.932;
+            p.vx-=s*3.44;car.vx+=s*4.41;
+            if(dz>2.83&&p.v>car.v)p.v*=.971;
             this.emit('tap',-s);
           }
           car.lock=.96;
         }
+      }
+      this.settleTraffic();
+      for(const car of this.rivals){
+        if(!car.finish&&car.d>=this.length)car.finish=this.time;
+        const dz=car.d-p.d;
+        if(dz>0)ahead++;
+        if(dz>3.35&&dz<19&&abs(car.x-p.x)<2.12)drafting=true;
       }
       if(drafting&&!p.air){
         const old=this.draft;

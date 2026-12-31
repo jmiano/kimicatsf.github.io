@@ -16,6 +16,26 @@
   const straightUp=V(0,1,0);
   const cityMat=new T.MeshLambertMaterial({vertexColors:true});
   const simpleMat=new T.MeshBasicMaterial({vertexColors:true});
+  // Only batches with painted lamps need a fourth per-vertex attribute. They share
+  // one shader so a hundred lit windows cost the same draw count as an unlit street.
+  const night=GP.night={value:0};
+  GP.lamp=(day,night)=>({day,night});
+  const lampMat=cityMat.clone();
+  lampMat.onBeforeCompile=shader=>{
+    shader.uniforms.night=night;
+    shader.vertexShader='attribute vec3 emission; varying vec3 litColor;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',[
+        '#include <begin_vertex>',
+        'litColor=emission;',
+        '#ifdef USE_INSTANCING',
+        ' float home=fract(instanceMatrix[3].x*.0637+instanceMatrix[3].z*.181);',
+        ' if(position.y>2.)litColor*=.28+smoothstep(.17,.38,home)*.73;',
+        '#endif'
+      ].join('\n'));
+    shader.fragmentShader='uniform float night; varying vec3 litColor;\n'+shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=litColor*night;');
+  };
+  const batchMaterial=(g,m)=>m===cityMat&&g.hasAttribute('emission')?lampMat:m;
   const shapeCache=new Map(), colors=new Map();
   function tint(c){
     if(c.isColor)return c;
@@ -62,7 +82,13 @@
       m.premultiply(this.base);
       this.norm.getNormalMatrix(m);
       const pos=g.attributes.position,normal=g.attributes.normal,uv=g.attributes.uv,ix=g.index;
-      const col=tint(c),begin=this.positions.length/3,n=pos.count;
+      const begin=this.positions.length/3,n=pos.count;
+      if(c&&c.night!==undefined){
+        this.emissions??=[];
+        this.emissions.push([begin,n,tint(c.night)]);
+        c=c.day;
+      }
+      const col=tint(c);
       const a=this.v;
       for(let k=0;k<n;k++){
         a.fromBufferAttribute(pos,k).applyMatrix4(m);this.positions.push(a.x,a.y,a.z);
@@ -109,13 +135,21 @@
       const attr=(key,vs,n)=>g.setAttribute(key,new T.Float32BufferAttribute(vs,n));
       attr('position',this.positions,3);attr('normal',this.normals,3);attr('color',this.rgb,3);
       if(this.uv.length)attr('uv',this.uv,2);
+      if(this.emissions){
+        const values=new Float32Array(this.rgb.length);
+        for(const [begin,n,tint] of this.emissions){
+          for(let i=begin;i<begin+n;i++)tint.toArray(values,i*3);
+        }
+        attr('emission',values,3);
+      }
       g.setIndex(this.indices);
       g.computeBoundingSphere();
       return g;
     }
     send(p,mat=cityMat,casts=true,receives=true){
       if(this.empty())return;
-      const o=mesh(p,this.build(),mat);
+      const g=this.build();
+      const o=mesh(p,g,batchMaterial(g,mat));
       o.castShadow=casts;o.receiveShadow=receives;
       return o;
     }
@@ -127,7 +161,7 @@
       const b=new Batch();
       if(typeof build==='function')build(b);
       this.geo=build.isBufferGeometry?build:b.build();
-      this.material=material;
+      this.material=batchMaterial(this.geo,material);
       this.piles=new Map();
       this.frame=new Batch();
     }

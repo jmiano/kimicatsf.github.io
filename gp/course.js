@@ -4,7 +4,7 @@
   'use strict';
   const GP=KimiGP;
   const {T,V,clamp,mix}=GP;
-  const {sin,cos,atan2}=Math;
+  const {atan2}=Math;
   // (horizontal, vertical) samples along the two stripes in Kimi's cheek artwork,
   // in the unscaled 344 × 220 drawing coordinates. Elevation is independent.
   // The left ends stay open. The sharp shared tip becomes a banked hairpin.

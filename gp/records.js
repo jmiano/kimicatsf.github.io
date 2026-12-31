@@ -60,7 +60,7 @@
   function award(profile,race,old){
     if(!race.done)return [];
     const fresh=pins.filter(p=>!profile.pins.includes(p.id)&&p.test(race,old)).map(p=>p.id);
-    profile.pins.push(...fresh);
+    profile.pins=pins.map(pin=>pin.id).filter(id=>profile.pins.includes(id)||fresh.includes(id));
     profile.starts++;
     if(!race.event.trial&&race.rank===1&&(!race.event.hunt||race.fish>=77))profile.wins++;
     profile.snacks+=race.fish;

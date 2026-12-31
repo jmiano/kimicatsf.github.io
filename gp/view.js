@@ -2,10 +2,10 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,clamp,mix,damp,ease,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,fish,check,lit}=GP;
-  const {PI,sin,cos,sqrt,max,min,abs,atan,tan}=Math;
+  const {T,V,clamp,mix,damp,ease,group,Batch}=GP;
+  const {PI,sin,cos,sqrt,max,min,abs,atan}=Math;
   const rad=PI/180;
-  const origin=V(),up=V(0,1,0);
+  const up=V(0,1,0);
   // A simpler, single-draw car for distant racers and the transparent ghost.
   function distant(specIndex,ghost=false){
     const spec=GP.liveries[specIndex],b=new Batch();
@@ -72,7 +72,7 @@
       });
       renderer.shadowMap.type=T.PCFShadowMap;
       renderer.shadowMap.enabled=true;
-      const camera=this.camera=new T.PerspectiveCamera(53,1,.119,2200);
+      this.camera=new T.PerspectiveCamera(53,1,.119,2200);
       this.env=GP.atmosphere(this.scene,!compact);
       const city=group(this.scene);
       this.updates=[];this.cells=[];

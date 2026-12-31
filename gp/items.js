@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,clamp,mix,random,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,fish,check,lit,orb,ring,curve,cyl,box,enamel,decal,weld,shadow}=GP;
-  const {PI,sin,cos,sqrt,abs,min,max}=Math;
-  const {milk,iris,sable,honey,pink,fawn}=brand;
+  const {T,V,TAU,clamp,group,mesh,grid,texture,lit,orb,ring,curve,cyl,box,enamel,decal,weld,shadow}=GP;
+  const {PI,sin,cos}=Math;
+
 
   const glowMap=GP.radial('rgba(255,255,255,.81)','rgba(255,255,255,0)',.055);
   function glow(parent,c,w,h=w,opacity=.55){

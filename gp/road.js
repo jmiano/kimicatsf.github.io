@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,clamp,mix,random,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,check,lit,box,orb,HALF}=GP;
-  const {sin,cos,PI,sqrt,max,min,pow,abs}=Math;
-  const {milk,iris,sable,pink,honey,chestnut}=brand;
+  const {T,clamp,mix,random,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,check,lit,box,orb,HALF}=GP;
+  const {sin,cos,PI,min,abs}=Math;
+  const {milk,iris,sable,pink,honey}=brand;
   const cream='#fff6e5', chocolate='#32241b',seafoam='#a5cfbd';
   const barrier=HALF+.28;
   function asphalt(){
@@ -65,7 +65,7 @@
     return map;
   }
   function railMap(){
-    const map=texture(4096,256,(c,w,h)=>{
+    const map=texture(4096,256,(c,w)=>{
       // One atlas, two rows. The walls can change sponsors without extra draw calls.
       const honey='#f0b650',pink='#efa2af';
       const panels=[
@@ -103,7 +103,7 @@
   }
   function gates(parent,track){
     const ends=[];
-    for(const [i,d] of [[0,0],[1,track.length]]){
+    for(const d of [0,track.length]){
       const gate=group(parent);
       track.place(gate,d);
       const b=new Batch();
@@ -166,7 +166,7 @@
       const root=group(parent);
       track.place(root,track.length+101,0,0,reverse);
       const b=new Batch(),panels=new Batch();
-      const red=0xae4734,steel=0x2c544f,deep=0x173039,brass=0xc88738;
+      const red=0xae4734,steel=0x2c544f,brass=0xc88738;
       const pane=GP.lamp(0x529a9b,0xffbb5b);
       const bulbs=GP.lamp(milk,0xffd587);
       b.box(0x887363,0,-5.06,-6,78,9.52,41);

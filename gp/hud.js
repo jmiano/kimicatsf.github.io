@@ -202,7 +202,7 @@
           case 'launch':this.callout('Perfect start!',speedColor,5,1.58);break;
           case 'twist':this.callout('Cat twist!',pink,4,.76);break;
           case 'fourpaw':this.callout('Four paws!',speedColor,4,.87);break;
-          case 'ramp':this.callout(this.touch?'Tap bolt to twist':'Space to twist',milk,3,.55);break;
+          case 'ramp':this.callout(this.pad?'Press A to twist':this.touch?'Tap bolt to twist':'Space to twist',milk,3,.55);break;
           case 'tow':this.callout('Slipstream!',speedColor,2);break;
           case 'pounce':if(race.pounces===1)this.callout('Pounce!',speedColor,2,.78);break;
           case 'yarn':this.callout('Tangled!',pink,3);break;
@@ -337,7 +337,7 @@
           icon(c,bolt,-99,51,1,twist?pink:color);
           label(c,twist?'TWIST':'POUNCE',-78,53,20,color,'left',960,.105,3);
           rect(c,37,37,80,28,7,'rgba(42,30,26,.77)',color,2);
-          label(c,'SPACE',77,52,15,color,'center',860);
+          label(c,this.pad?'A':'SPACE',77,52,15,color,'center',860);
         }else if(r.charges<1){
           const left=max(1,Math.ceil((1-r.charges)*10-1e-5));
           icon(c,fish,-93,52,.9,gold);
@@ -367,7 +367,9 @@
     message(c,r,lights,lookBack){
       const t=r.time,w=this.width,h=this.height;
       if(lights>=0){
-        const instruction=this.touch?'Hold arrows to steer   ·   Tap bolt to pounce':'←  →   Steer       SPACE   Pounce';
+        const how=this.pad?'Stick to steer   ·   A to pounce':this.touch?'Hold arrows to steer   ·   Tap bolt to pounce':'←  →   Steer       SPACE   Pounce';
+        const launch=this.pad?'Press A':this.touch?'Tap the bolt':'Press Space';
+        const instruction=lights>=4?launch+' at lights out for a boost':how;
         const wide=min(this.scale*427,w*.9);
         const u=wide/427;
         const y=this.touch?(this.portrait?h*.263:h*.805):h*.941;
@@ -425,5 +427,5 @@
       this.message(c,r,lights,lookBack);
     }
   }
-  Object.assign(GP,{HUD,timeText,suffix,split});
+  Object.assign(GP,{MapView,HUD,timeText,suffix,split});
 })();

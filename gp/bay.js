@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,clamp,mix,random,color,blend,group,mesh,grid,texture,Batch,Scatter,brand}=GP;
-  const {sin,cos,PI,sqrt,max,min,pow,abs}=Math;
+  const {T,V,TAU,clamp,mix,random,blend,mesh,grid,texture}=GP;
+  const {sin,cos,PI,min,abs}=Math;
 
   // Paint a seamless cylindrical sky panorama. Each cloud has a shaded belly
   // and sunlit edge. Static paint keeps the sky down to a single texture read.

@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,clamp,mix,random,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,check,lit}=GP;
-  const {sin,cos,PI,sqrt,max,min,pow,abs}=Math;
-  const {milk,iris,sable,pink,honey,chestnut}=brand;
+  const {V,Batch}=GP;
+  const {pow}=Math;
+
   function bridge(parent,track){
     const red=0xd44929,vermillion=0xf45e30,shade=0x932f26,steel=0x993728;
     const towers=[121,396];
@@ -124,9 +124,9 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,random,clamp,mix,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,fish,check,lit}=GP;
+  const {T,V,TAU,random,group,grid,texture,Batch,Scatter,brand}=GP;
   const {PI,cos,sin}=Math;
-  const {milk,iris,sable,honey,pink,fawn}=brand;
+  const {milk,sable,honey,pink}=brand;
   const pale=0xffdcaa,stone=0xc1a58b, tiles=0xbb613b, windowColor=GP.lamp(0x526273,0xf7b973);
   function ferryBuilding(parent,track){
     const b=new Batch(),art=new Batch();
@@ -193,8 +193,105 @@
     art.card(0,13.162,11.168,61.263,3.814);
     b.send(parent);art.send(parent,new T.MeshLambertMaterial({map:tx}),false);
   }
+  // The market sits one block back from the striped awnings. Rotate each
+  // shed independently so its storefront faces the winding road.
+  function market(parent,track){
+    const rand=random(3939),colour=[0x7da89d,0xba563b,0x547591,0xe3ae65,0x4b8b86];
+    const truss=0x51413a,rope=0xf6ce87;
+    const glass=GP.lamp(0x395368,0xfdad65);
+    const rows=colour.map((paint,index)=>new Scatter(parent,b=>{
+      const top=9.9+index%3*.75;
+      b.box(paint,0,top/2-2,0,17,top+4,12.7);
+      b.box(0x724337,0,1.68,.27,17.28,4.86,12.94);
+      for(let n=-3;n<=3;n++){
+        const x=n*2.285;
+        b.box(milk,x,top-2.8,6.411,1.98,3.96,.171);
+        b.box(glass,x,top-2.78,6.553,1.711,3.58,.135);
+        b.box(milk,x,top-2.36,6.65,1.829,.128,.147);
+        b.box(milk,x,top-2.76,6.65,.102,3.75,.148);
+        b.box(0x533d3b,x,top-4.875,6.59,2.065,.172,.54);
+      }
+      b.box(rope,0,top-.499,6.563,17.2,.253,.478);
+      b.box(paint,0,top+1.211,0,9.6,2.83,12.716);
+      b.cylinder(paint,0,top,0,4.551,12.746,4.551,4,PI/2,0,PI/4);
+      for(const s of [-1,1]){
+        b.box(truss,s*4.45,top+2.135,0,10.276,.62,14.716,0,0,-.438*s);
+        b.box(0x914839,s*4.45,top+2.54,0,10.399,.279,14.78,0,0,-.438*s);
+        b.beam(milk,s*8.45,top+.157,7.442,0,top+4.192,7.442,.207,.174);
+        b.box(milk,s*8.265,top*.5,6.413,.293,top,.346);
+        b.box(truss,s*7,2.18,7.303,.43,6.39,.41);
+      }
+      b.box(truss,0,4.497,7.477,17.83,.355,3.943,.274);
+      b.box(rope,0,4.159,9.392,17.768,.214,.29);
+      b.cylinder(milk,0,top+1.441,6.534,1.11,.29,1.11,16,PI/2);
+      b.cylinder(glass,0,top+1.441,6.716,.863,.26,.863,16,PI/2);
+      b.box(milk,0,top+1.441,6.89,1.718,.119,.139);
+      b.box(milk,0,top+1.441,6.897,.117,1.748,.142);
+    },GP.cityMat,false,true,119));
+    for(let d=2526,n=0;d<2962;n++){
+      const x=34+rand()*5;
+      const factor=GP.clamp(1-track.frame(d).bend*x,.59,1.5);
+      rows[(n*3+1)%rows.length].on(track,d,x,-.81,-PI/2,.965+rand()*.29,false);
+      d+=20.42/factor;
+    }
+    for(const row of rows)row.send();
+    const boards=new Batch(),posts=new Batch();
+    const names=['CATNIP CO.','CHOWDER','TUNA TO GO','PIER 39','THE FISH BOWL','SILL SERVICE'];
+    const atlas=texture(768,1536,(ctx,w,h)=>{
+      const step=h/names.length;
+      ctx.font='1000 151px "DM Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      for(let i=0;i<names.length;i++){
+        const base=i*step;
+        ctx.fillStyle=['#267066','#ad4532','#205676'][i%3];ctx.fillRect(0,base,w,step);
+        ctx.strokeStyle='#fff6e5';ctx.lineWidth=8;ctx.strokeRect(13,base+12,w-26,step-24);
+        ctx.fillStyle='#fff6e5';ctx.fillText(names[i],w/2,base+.54*step,w-78);
+      }
+    });
+    for(let i=0;i<names.length;i++){
+      const d=2559+i*70.9;
+      boards.on(track,d,15.31,0,-.88,1,false);
+      posts.on(track,d,15.31,0,-.88,1,false);
+      boards.card(0,6.65,.343,7.644,2.504,0,0,0,[0,1-(i+1)/6,1,1/6]);
+      posts.box(truss,0,6.65,0,7.792,2.734,.637);
+      for(const s of [-1,1])posts.box(truss,2.747*s,2.82,0,.237,6.2,.241);
+      for(let j=-4;j<5;j++)posts.oval(GP.lamp(0xffde91,0xffbc65),j*.842,8.085,.26,.147);
+    }
+    boards.send(parent,new T.MeshLambertMaterial({map:atlas,emissive:0x190f08}),false);
+    posts.send(parent,GP.cityMat,false);
+  }
+
+  function crab(parent,track){
+    // A Dungeness crab waves from the sign, with two smaller cat ears.
+    const sign=group(parent),b=new Batch(),arms=[];
+    track.place(sign,2776,18,10.37);
+    sign.rotateY(-PI/2+.63);
+    const shell=GP.lamp(0xe54723,0xa32f12);
+    b.oval(shell,0,0,0,2.15,1.25,.76,true);
+    for(const s of [-1,1]){
+      b.cylinder(shell,1.32*s,1,0,.54,1.32,.056,5,0,.14,-s*.31);
+      b.cylinder(pink,1.32*s,1,.239,.378,1,.026,5,0,.14,-s*.31);
+      b.oval(sable,s*.717,.117,.721,.282,.326,.134,true);
+      b.oval(milk,s*.717-.068,.249,.84,.077);
+      b.beam(sable,0,-.271,.748,s*.31,-.343,.731,.052,.05,true);
+      b.beam(sable,s*.31,-.343,.731,s*.42,-.231,.725,.052,.05,true);
+      for(let j=0;j<3;j++){
+        const y=-.11-.283*j,x=3.226-j*.28;
+        b.beam(shell,s*1.41,y,0,s*x,y-.319,0,.18,.18,true);
+        b.beam(shell,s*x,y-.319,0,s*(x+.25),y-1.04,0,.17,.17,true,.4);
+      }
+      const arm=group(sign,1.47*s,.17,-.12),claw=new Batch();
+      claw.beam(shell,0,0,0,s*1.4,1.033,0,.292,.292,true);
+      claw.oval(shell,s*1.43,1.107,0,.68,.627,.36,true);
+      claw.cylinder(shell,s*1.049,1.63,0,.32,.94,.033,8,0,0,s*.15);
+      claw.cylinder(shell,s*1.846,1.546,0,.32,.99,.028,8,0,0,-s*.42);
+      claw.send(arm,GP.cityMat,false);arms.push(arm);
+    }
+    b.send(sign,GP.cityMat,false);
+    return clock=>{arms[0].rotation.z=.18*sin(clock*3.22);arms[1].rotation.z=.18*cos(clock*3.22)};
+  }
   function harbor(parent,track){
     ferryBuilding(parent,track);
+    market(parent,track);
     const b=new Batch(),poles=new Batch(),rand=random(715);
     for(let d=2350;d<track.length+100;d+=4.413){
       b.on(track,d,-14,0,0,1,false);
@@ -208,7 +305,7 @@
     }
     b.send(parent,GP.cityMat,false);poles.send(parent);
     const kioskColors=[0xcc5d46,0x188b82,0xedb443,0xdc8791];
-    const kiosks=kioskColors.map((c,i)=>new Scatter(parent,k=>{
+    const kiosks=kioskColors.map(c=>new Scatter(parent,k=>{
       k.box(0xd3a679,0,1.56,0,6.917,3.61,4.85);
       k.box(0x474353,0,1.847,2.446,5.646,1.581,.195);
       k.box(0xffe4b6,0,1.075,2.703,6.039,.175,.583);
@@ -250,9 +347,11 @@
       }
     });
     for(const [x,z] of [[386,569],[404,573],[422,561],[422,580],[454,561],[516,528]])seals.at(x,-.66,z,rand()*TAU,1.18);
+    for(const d of [2690,2722,2799])seals.on(track,d,-14.71,.195,-.17,.815,false);
     seals.send();
+    return crab(parent,track);
   }
-  function circus(parent,track){
+  function circus(parent){
     const wheel=group(parent,393,32,585);wheel.rotation.y=-1.067;
     const support=new Batch(),turning=group(wheel),frame=new Batch();
     for(const s of [-1,1]){
@@ -292,7 +391,7 @@
   function boats(parent,track){
     const rand=random(2366);
     const cloth=[0xf8785b,0xf6b94c,0xfff7de,0x60cbb7];
-    const fleet=cloth.map((c,i)=>new Scatter(parent,b=>{
+    const fleet=cloth.map(c=>new Scatter(parent,b=>{
       b.box(0x38405c,0,.147,0,2.931,1.108,8.37);
       b.box(milk,0,.479,0,3.06,.698,8.52);
       b.box(0x573636,0,.919,0,2.734,.252,7.82);
@@ -330,9 +429,9 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,brand,TAU,random,Batch,group}=GP;
+  const {T,brand,TAU,random,Batch,group}=GP;
   const {PI,cos,sin}=Math;
-  const {milk,iris,sable,pink,fawn}=brand;
+  const {milk,sable,pink,fawn}=brand;
   const moss=0x5e8846,clay=0xb69b79,wood=0x715045;
   function telegraph(parent){
     const b=new Batch(),rand=random(2241);

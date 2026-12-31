@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,clamp,mix,random,color,blend,mesh,grid,Batch,Scatter}=GP;
-  const {sin,cos,PI,abs,min,max}=Math;
+  const {T,TAU,clamp,random,color,blend,mesh,grid,Batch,Scatter}=GP;
+  const {sin,cos,PI,abs}=Math;
   const scarlet=0xca3e29,vermilion=0xfe6a3c,gold=0xffbc52,bark=0x4e3030;
 
   function meadow(parent,track){
@@ -11,7 +11,7 @@
     // edge independently at a hairpin would make the two banks intersect.
     const rand=random(84);
     const rock=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true});
-    const geometry=grid(18,115,(u,v,i,j)=>{
+    const geometry=grid(18,115,(u,v)=>{
       const delta=v*440;
       const a=track.point(1451-delta,11.3,-.44);
       const b=track.point(1451+delta,11.3,-.44);

@@ -3,7 +3,7 @@
   'use strict';
   const T = GP3D;
   const GP = globalThis.KimiGP = globalThis.KimiGP || {};
-  const { sin, cos, PI, sqrt, abs, pow, min, max } = Math;
+  const {PI,min,max}=Math;
   const TAU = PI * 2;
   const V = (x = 0, y = 0, z = 0) => new T.Vector3(x,y,z);
   const clamp = (x,lo=0,hi=1) => min(hi,max(lo,x));

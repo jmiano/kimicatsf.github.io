@@ -7,7 +7,7 @@
   // Camera/target vectors are either world coordinates or (distance, offset, height) on the course.
   const stops=[
     [211,'Golden Gate','They traced my cheek to build a track. This bridge follows the top stripe.',
-      [47,69,-145],[214,36,33],44,0],
+      [41,64,-99],[214,36,33],50,0],
     [623,'Whisker Tunnel','Three freckles on each side. You can count them at 200 km/h, right?',
       [578,-.45,6.61],[621,0,7.16],54,3],
     [936,'Painted Ladies','So many windowsills. I’ll take the ones in the sun.',
@@ -15,7 +15,7 @@
     [1148,'Sutro Tower','I could climb that. Getting down is tomorrow’s problem.',
       [1284,77,53],[1197,87,-148],46,0],
     [1451,'Lucky Paw','My stripes meet at the paw. Drift around it, then straighten up for a boost.',
-      [1282,52,-26],[1305,50,-49],33,0],
+      [1292,61,-31],[1305,53.2,-49],46,0],
     [1730,'Powell Street','My number. My eyes. Now who taught it to ring a bell?',
       [1671,-1,3],[1648,-15,2],33,3],
     [2031,'Chinatown','Look for Fetch 24H. I’ll bring the toy back as long as you keep throwing it.',

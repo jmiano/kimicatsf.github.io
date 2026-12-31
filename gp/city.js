@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,clamp,mix,random,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,fish,check,lit}=GP;
-  const {sin,cos,PI,sqrt,max,min,pow,abs}=Math;
-  const {milk,iris,sable,pink,honey,chestnut,fawn}=brand;
+  const {T,TAU,clamp,random,blend,group,texture,Batch,Scatter,brand}=GP;
+  const {sin,cos,PI}=Math;
+  const {milk,iris,sable,honey}=brand;
   const glass=GP.lamp(0x486478,0xf9b765), wood=0x704933, trim=0xffefd3;
   const paints=[
     [0xffaf9f,0xa4514b],[0xfac75d,0xa45531],[0xa8cfbc,0x396657],
@@ -284,10 +284,10 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,random,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,fish,check,lit}=GP;
-  const {sin,cos,PI}=Math;
-  const {milk,iris,sable,pink,honey,fawn}=brand;
-  const red=0xc44533,vermillion=0xf46338,jade=0x167568,deep=0x284142,tea=0x20554e;
+  const {T,random,texture,Batch,Scatter,brand,paw}=GP;
+  const {sin,PI}=Math;
+  const {milk,honey}=brand;
+  const red=0xc44533,jade=0x167568,deep=0x284142,tea=0x20554e;
   function roof(b,y,w,z,depth){
     b.box(tea,0,y-.27,z,w-.8,.59,depth-.49);
     // Swept eaves made from overlapping glazed tiles.
@@ -361,7 +361,7 @@
     // Local businesses imagined for Kimi's neighbourhood.
     const legends=['QUAIL TO GO','SIX FRECKLES','TUNA CLUB','LUCKY • 777','DA BIRD','SUNNY’S BUNS',
       'FETCH 24H','KIKI DEE TEA','OSCAR’S FISH','SILL CAFÉ','CATNIP','PAW & CO.'];
-    const names=texture(1024,2048,(c,w,h)=>{
+    const names=texture(1024,2048,(c,w)=>{
       for(let i=0;i<16;i++){
         const y=i*128;
         c.fillStyle=['#a63920','#225346','#463037','#8e4345'][i%4];c.fillRect(0,y,w,128);

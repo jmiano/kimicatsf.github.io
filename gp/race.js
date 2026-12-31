@@ -3,7 +3,7 @@
   'use strict';
   const GP=KimiGP;
   const {clamp,mix,damp}=GP;
-  const {sin,cos,abs,sign,max,min,sqrt}=Math;
+  const {sin,abs,sign,max,min,sqrt}=Math;
   const STEP=1/120, HALF=8.5, EDGE=HALF-1.12;
   const events=[
     {id:'rush',title:'Bay Rush',description:'Seven cats. First to the flag wins.',reverse:false},
@@ -169,7 +169,7 @@
       if(abs(this.charges-Math.round(this.charges))<1e-7)this.charges=Math.round(this.charges);
       if(Math.floor(old)<Math.floor(this.charges))this.emit('ready');
     }
-    collect(dt){
+    collect(){
       const p=this.p;
       for(const it of this.items){
         if(it.taken || it.d<p.d-4)continue;
@@ -276,7 +276,7 @@
       p.d+=dist;p.spin+=p.v*dt;
       this.topSpeed=max(this.topSpeed,p.v);
       this.leap(p,dt);
-      this.collect(dt);
+      this.collect();
       if(this.harvest<=0)this.streak=0;
       this.harvest-=dt;
       for(const k of ['boost','wall','hit'])p[k]=max(0,p[k]-dt);

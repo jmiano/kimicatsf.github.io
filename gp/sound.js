@@ -5,7 +5,7 @@
   const GP=KimiGP;
   const {clamp,mix,random}=GP;
   const {min,max,sin,abs}=Math;
-  const clips={night:'gp/audio/midnight.mp3',track:'gp/audio/bay-rush.mp3',gold:'gp/audio/golden-hour.mp3',pit:'gp/audio/pit.mp3',voice:'gp/audio/meows.mp3',purr:'assets/kimi-purr.mp3'};
+  const clips={harbor:'gp/audio/harbor.mp3',night:'gp/audio/midnight.mp3',track:'gp/audio/bay-rush.mp3',gold:'gp/audio/golden-hour.mp3',pit:'gp/audio/pit.mp3',voice:'gp/audio/meows.mp3',purr:'assets/kimi-purr.mp3'};
   const calls=[[.47,.956],[2.97,.78],[5.69,1.14]];
   const gain=(ctx,out,v=1)=>{
     const node=ctx.createGain();node.gain.value=v;node.connect(out);return node;
@@ -14,7 +14,7 @@
     constructor(options){
       this.options=options;
       this.pending={};this.buffers={};
-      this.media=location.protocol==='file:';
+      this.media=location.protocol==='file:'&&!clips.track.startsWith('data:');
       this.started=false;this.roll=false;
       this.song='track';this.gear=0;this.track=null;
       this.random=random(77951);
@@ -34,6 +34,13 @@
         this.buffers[key]=audio;
         if(key===this.song&&audio&&this.started)this.playMusic();
         if(key==='pit'&&audio)this.addMotor(audio);
+        if(key==='harbor'&&audio){
+          const source=this.ctx.createBufferSource();
+          source.buffer=audio;source.loop=true;
+          this.pier=gain(this.ctx,this.effects,0);
+          source.connect(this.pier);source.start(this.now);
+          this.pier.gain.setTargetAtTime(this.started?0:.449,this.now,.2);
+        }
         if(key==='purr'&&audio&&this.waitingForPurr){
           this.waitingForPurr=false;
           if(!this.started)this.sample('purr');
@@ -66,6 +73,7 @@
       const {sound,sfx,music}=this.options;
       const t=this.now;
       this.effects.gain.setTargetAtTime(sound&&sfx?.98:0,t,.016);
+      if(sound&&sfx&&!this.started)this.load('harbor');
       this.music.gain.setTargetAtTime(sound&&music?.51:0,t,.035);
       if(this.started&&sound&&music&&!this.track)this.playMusic();
       if(this.media&&this.track)this.track.muted=!sound||!music;
@@ -139,6 +147,12 @@
       this.wind=this.motionNoise(731,.7,'lowpass');
       this.tires=this.motionNoise(1915,7.2,'bandpass');
       this.jet=this.motionNoise(802,1.16,'bandpass');
+      // A short, filtered reflection opens up inside the Whisker Tunnel.
+      const delay=ctx.createDelay(.2),wall=ctx.createBiquadFilter();
+      delay.delayTime.value=.074;wall.type='lowpass';wall.frequency.value=2180;
+      this.echo=gain(ctx,this.effects,0);
+      this.motor.connect(delay);delay.connect(wall);wall.connect(this.echo);
+      wall.connect(gain(ctx,delay,.428));
     }
     addMotor(buffer){
       // Join the matching cycles with a short overlap. Vary the playback rate with
@@ -157,6 +171,18 @@
       this.texture.connect(eq);eq.connect(gain(ctx,this.motor,.286));
       this.texture.playbackRate.value=.56;
       this.texture.start(this.now);
+      if(!ctx.createStereoPanner)return;
+      // Offset the same recording on each car. Panning and pitch follow each
+      // driver's actual lane, distance and closing speed, in both directions.
+      this.pack=GP.drivers.map((driver,i)=>{
+        const src=ctx.createBufferSource();
+        src.buffer=wave;src.loop=true;
+        const pan=ctx.createStereoPanner();
+        const volume=gain(ctx,this.motor,0);
+        src.connect(pan);pan.connect(volume);
+        src.start(this.now,.231+i*.447);
+        return {src,pan,volume,near:false};
+      });
     }
     effect(offset,length,volume,pan=0,rate=1){
       const ctx=this.ctx,t=this.now,buffer=this.buffers.pit;
@@ -179,12 +205,41 @@
       this.load('pit');
       this.lastPass=this.bell=-10;
       this.gear=0;this.roll=this.started=true;
+      this.pier?.gain.setTargetAtTime(0,this.now,.32);
+      this.tunnel=0;
       this.motor.gain.setTargetAtTime(.66,this.now,.14);
       this.playMusic();
+    }
+    surroundings(race,t){
+      const p=race.p,d=race.forward(p.d);
+      const reverb=clamp(min(d-611,779-d)/9);
+      if(this.tunnel!==reverb){
+        this.echo.gain.setTargetAtTime(.52*reverb,t,.087);this.tunnel=reverb;
+      }
+      if(!this.pack)return;
+      for(let i=0;i<this.pack.length;i++){
+        const node=this.pack[i],car=race.rivals[i];
+        const dz=car?car.d-p.d:Infinity;
+        if(!car||abs(dz)>24||race.done){
+          if(node.near)node.volume.gain.setTargetAtTime(0,t,.125);
+          node.near=false;
+          continue;
+        }
+        node.near=true;
+        const dx=car.x-p.x;
+        const range=max(1,Math.hypot(dx,dz));
+        const radial=clamp(((car.v-p.v)*dz+(car.vx-p.vx)*dx)/range,-62,62);
+        const doppler=343/(343+radial);
+        const pitch=(.48+.043*i+.013*car.v)*doppler;
+        node.src.playbackRate.setTargetAtTime(pitch,t,.065);
+        node.pan.pan.setTargetAtTime(clamp(dx/(2.44+.163*range),-.93,.93),t,.056);
+        node.volume.gain.setTargetAtTime(.108*clamp((24-range)/19)**2,t,.062);
+      }
     }
     drive(race,lights,after,cableCars){
       if(!this.ctx||!this.roll)return;
       const t=this.now,p=race.p;
+      this.surroundings(race,t);
       const v=race.done?p.v*Math.exp(-after*1.8):p.v;
       const speed=clamp(v/71);
       const gear=Math.floor(max(v-5,0)/12);
@@ -211,6 +266,12 @@
       this.roll=this.started=false;
       if(!this.ctx)return;
       this.motor.gain.setTargetAtTime(0,this.now,.048);
+      this.echo.gain.setTargetAtTime(0,this.now,.03);
+      this.pier?.gain.setTargetAtTime(.449,this.now,.36);
+      for(const node of this.pack||[]){
+        node.near=false;
+        node.volume.gain.setTargetAtTime(0,this.now,.04);
+      }
       if(this.track){
         if(this.media)this.track.pause();
         else{

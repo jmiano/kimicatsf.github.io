@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,random,mix,brand,texture,group,mesh,grid,Batch,Scatter}=GP;
-  const {sin,cos,PI}=Math;
-  const {milk,iris,honey,pink,sable}=brand;
+  const {T,TAU,brand,texture,group,mesh,Batch}=GP;
+  const {PI}=Math;
+  const {milk,iris}=brand;
   function paddock(parent){
     const root=group(parent,86,14,296);
     root.rotation.y=-.468;

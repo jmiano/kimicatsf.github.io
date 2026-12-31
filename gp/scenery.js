@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,color,blend,clamp,mix,mod,group,mesh,grid,random,texture,brand,wordmark}=GP;
-  const {sin,cos,PI,abs,sqrt,max,min,pow}=Math;
-  const {milk,iris,pink,honey,sable,chestnut,fawn}=brand;
+  const {T,V,TAU,color,clamp,mix,mesh}=GP;
+
+
   const geo={
     block:new T.BoxGeometry(),
     ball:new T.IcosahedronGeometry(1,0),

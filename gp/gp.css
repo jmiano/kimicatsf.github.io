@@ -622,3 +622,8 @@
   .tools:has(#duel:not([hidden])) #times { width:var(--unit);padding:0 }
   .tools:has(#duel:not([hidden])) #times span { display:none }
 }
+#tips { margin:.5em 0 1em;font-size:.91em;line-height:1.37 }
+#tips summary { font-weight:820;cursor:pointer;min-height:2.1em;padding:.5em 0 }
+#tips ul { padding:0 0 0 1.28em;margin:.48em 0 1.25em }
+#tips li+li { margin-top:.48em }
+#tips li::marker { color:var(--chestnut) }

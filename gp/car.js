@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,clamp,mix,brand,group,finish,lit,mesh,box,orb,cyl,rod,curve,ring,grid,texture,decal,label,radial,weld}=GP;
+  const {T,V,TAU,mix,brand,group,finish,lit,mesh,box,orb,cyl,rod,curve,ring,grid,texture,decal,label,radial,weld}=GP;
   const {sin,cos,PI,sqrt,abs,sign,pow}=Math;
   const {milk,sable,iris,honey,fawn,pink}=brand;
   const liveries=[

@@ -4,7 +4,7 @@
   const GP=KimiGP;
   const el=id=>document.getElementById(id);
   const short=t=>GP.timeText(t).split('.')[0];
-  const {min,max,abs,round,sqrt}=Math;
+  const {min,abs,round,sqrt}=Math;
   const speeds=[1,.5,.25,2];
 
   function printPhoto(view,result,race){

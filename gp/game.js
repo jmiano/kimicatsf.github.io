@@ -4,7 +4,7 @@
   const GP=window.KimiGP;
   const $=selector=>document.querySelector(selector);
   const el=id=>document.getElementById(id);
-  const {max,min,abs,floor}=Math;
+  const {abs,floor}=Math;
   const icon=id=>'<svg aria-hidden="true" class="glyph" viewBox="0 0 24 24"><use href="#i-'+id+'"/></svg>';
   const profileKey='kimi.gp.v2',ghostKey=profileKey+'.trial';
   const introLength=3.32;
@@ -185,7 +185,10 @@
           this.options();this.save();this.dirty=true;
         });
       }
-      for(const button of document.querySelectorAll('#touch button')){
+      const touchKeys=[...document.querySelectorAll('#touch button')];
+      const sync=()=>touchKeys.forEach(b=>b.classList.toggle('held',this.held(b.dataset.control)));
+      const steering=touchKeys.filter(b=>['left','right'].includes(b.dataset.control));
+      for(const button of touchKeys){
         button.addEventListener('pointerdown',event=>{
           if(this.popup||!this.running)return;
           event.preventDefault();
@@ -193,11 +196,22 @@
           const cmd=button.dataset.control;
           this.pointers.set(event.pointerId,cmd);
           if(cmd==='pounce'&&this.phase==='race')this.pounce=true;
-          button.classList.add('held');
+          this.hud.pad=false;
+          sync();
+        });
+        // Keep the steering pointer captured when a thumb rolls across the
+        // arrows. A second finger can brake or pounce independently.
+        if(steering.includes(button))button.addEventListener('pointermove',event=>{
+          const current=this.pointers.get(event.pointerId);
+          if(!current)return;
+          const x=event.clientX;
+          const middle=(steering[0].getBoundingClientRect().right+steering[1].getBoundingClientRect().left)/2;
+          if(Math.abs(x-middle)<3)return;
+          const next=x<middle?'left':'right';
+          if(current!==next){this.pointers.set(event.pointerId,next);sync()}
         });
         const release=event=>{
-          this.pointers.delete(event.pointerId);
-          if(!this.held(button.dataset.control))button.classList.remove('held');
+          if(this.pointers.delete(event.pointerId))sync();
         };
         for(const k of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(k,release);
       }
@@ -482,6 +496,7 @@
     onKey(e){
       if(e.altKey||e.ctrlKey||e.metaKey||this.lost)return;
       const code=e.code;
+      this.hud.pad=false;
       if(this.popup){
         if(e.repeat)return;
         if(this.running&&code==='KeyP')el('options').close();
@@ -547,19 +562,29 @@
       if(!navigator.getGamepads)return;
       let pad;
       try{pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==='standard')}catch{return}
-      if(!pad){this.pad=[];return}
+      if(!pad){this.pad=[];this.hud.pad=false;return}
       const keys=pad.buttons.map(b=>b.pressed);
       const pressed=n=>keys[n]&&!this.pad[n];
+      if(keys.some(Boolean)||abs(pad.axes[0])>.24)this.hud.pad=true;
       if(!this.busy&&!this.popup){
         if(this.running){
           if(pressed(9))this.pause();
           if(pressed(0)&&this.phase==='race')this.pounce=true;
           this.padBrake=keys[6]||keys[1];this.padLook=keys[3];
-          const x=pad.axes[0];
+          const x=pad.axes[0]||0;
           this.axis=keys[14]?-1:keys[15]?1:GP.quantize(Math.sign(x)*GP.clamp((abs(x)-.13)/.8));
         }else if(this.phase==='home'){
           if(pressed(14)||pressed(15))this.choose(pressed(14)?-1:1);
           if(pressed(0)||pressed(9))el('go').click();
+          if(pressed(2))el('garage').click();
+          if(pressed(3)&&!el('tour').hidden)el('tour').click();
+        }else if(this.phase==='garage'){
+          if(pressed(14)||pressed(15)){
+            this.preview(colors[GP.mod(colors.indexOf(this.paint)+(pressed(14)?-1:1),colors.length)]);
+          }
+          if(pressed(0))el('select-paint').click();
+          if(pressed(1))el('back-garage').click();
+          if(pressed(3))this.petKimi();
         }else if(this.phase==='tour'){
           if(pressed(14)||pressed(15))this.visit(this.tour.index+(pressed(14)?-1:1));
           if(pressed(0))el('drive-tour').click();
@@ -570,6 +595,7 @@
           if(pressed(1))el('end-replay').click();
         }else if(this.phase==='results'){
           if(pressed(2))el('replay').click();
+          if(pressed(3))el('times').click();
           if(pressed(0))el('again').click();
           if(pressed(1))el('exit-results').click();
         }

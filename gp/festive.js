@@ -2,20 +2,29 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,clamp,mix,random,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,fish,check,lit}=GP;
+  const {T,random,group,texture,Batch,Scatter,brand}=GP;
   const {PI,sin,cos,abs}=Math;
-  const {milk,iris,sable,honey,pink,fawn}=brand;
+  const {milk,iris,sable,honey,pink}=brand;
   const faceInk=0x332221,sea=0x70cda9;
+  const porcelain=new T.IcosahedronGeometry(1,3);
   function kitten(b,coat,large=false){
-    b.oval(coat,0,.674,0,1,.893,.841,large);
+    if(large)b.add(porcelain,coat,0,.674,0,1,.893,.841);
+    else b.oval(coat,0,.674,0,1,.893,.841);
     for(const s of [-1,1]){
       b.cylinder(coat,s*.617,1.336,.035,.447,.978,.08,5,0,.153,-s*.29);
       b.cylinder(pink,s*.641,1.4,.255,.292,.64,.041,5,0,.157,-s*.29);
-      b.oval(faceInk,s*.389,.758,.736,.212,.247,.112,large);
-      b.oval(milk,s*.389-.066,.844,.847,.058,.062,.034);
-      if(large){
+      if(!large){
+        b.oval(faceInk,s*.389,.758,.736,.212,.247,.112);
+        b.oval(milk,s*.389-.066,.844,.847,.058,.062,.034);
+      }else{
+        const x=s*.389;
+        b.add(porcelain,faceInk,x,.758,.736,.225,.246,.122);
+        b.add(porcelain,sea,x,.758,.792,.201,.219,.096);
+        b.add(porcelain,faceInk,x,.777,.839,.174,.179,.071);
+        b.add(porcelain,milk,x-.062,.862,.898,.057,.057,.022);
+        b.oval(milk,x+.064,.696,.904,.023,.023,.012,true);
         for(const [x,y] of [[.181,.58],[.239,.553],[.181,.495]])b.oval(sable,s*x,y,.834,.016);
-        b.oval(milk,s*.149,.377,.776,.216,.189,.078,true);
+        b.add(porcelain,0xfffcf7,s*.149,.377,.779,.219,.189,.078);
         b.oval(0xdf9278,s*.616,.492,.613,.138,.068,.064);
         for(let i=0;i<2;i++){
           const y=.389-i*.125;
@@ -30,12 +39,13 @@
   function luckyCat(parent,track){
     const stage=group(parent);
     track.place(stage,1451,14.9,0);
+    stage.position.y+=2.21;
     stage.rotation.set(0,-.73,0);stage.scale.setScalar(3.7);
     const base=new Batch(),pawNode=group(stage),hand=new Batch();
     base.cylinder(0x804037,0,-3.1,0,1.36,6.19,1.41,20);
     base.cylinder(honey,0,.056,0,1.48,.224,1.458,24);
     base.cylinder(0xd35236,0,.227,0,1.392,.19,1.377,24);
-    base.oval(milk,0,1.246,0,.926,1.233,.856,true);
+    base.add(porcelain,milk,0,1.246,0,.926,1.233,.856);
     for(const s of [-1,1])base.oval(milk,s*.51,.544,.48,.428,.399,.566,true);
     base.cylinder(0xab3928,0,1.745,0,.88,.222,.875,18);
     base.oval(honey,0,1.721,.92,.21,.21,.21,true);
@@ -47,8 +57,8 @@
     GP.decal(stage,plaque,0,1.072,.961,.902,.52,0,true);
     pawNode.position.set(.846,1.306,.529);
     hand.oval(milk,.215,.393,.16,.306,.722,.346,true);
-    hand.oval(milk,.21,.893,.183,.359,.437,.358,true);
-    hand.oval(pink,.21,.834,.52,.18,.15,.046,true);
+    hand.add(porcelain,milk,.21,.893,.183,.359,.437,.358);
+    hand.add(porcelain,pink,.21,.834,.52,.18,.15,.046);
     for(let i=-1;i<=1;i++)hand.oval(pink,.21+i*.136,1.04,.493-.041*abs(i),.054,.065,.045);
     hand.send(pawNode);
     return t=>{pawNode.rotation.x=.51*sin(t*3.9)+.13};
@@ -98,7 +108,7 @@
     const lucky=luckyCat(parent,track);
     // Hand-lettered fan boards, including nods to Kimi's favourite places and toys.
     const placards=['GO KIMI!','BORN 7 / 7','SIX FRECKLES','FETCH!','77','SAVE THE SILL','TUNA CLUB','PURR POWER'];
-    const placardMap=texture(768,2048,(c,w,h)=>{
+    const placardMap=texture(768,2048,(c,w)=>{
       for(let i=0;i<placards.length;i++){
         const y=i*256;
         c.fillStyle=['#fff6e5','#a5cfbd','#f0b650','#efa2af'][i%4];c.fillRect(0,y,w,256);
@@ -117,7 +127,7 @@
     boards.send(parent,new T.MeshLambertMaterial({map:placardMap,side:T.DoubleSide}),false);
     return lucky;
   }
-  function birds(parent,track){
+  function birds(parent){
     const rand=random(9017);
     const gull=new T.BufferGeometry();
     gull.setAttribute('position',new T.Float32BufferAttribute([

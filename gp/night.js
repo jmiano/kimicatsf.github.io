@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,texture,color,random,mesh,grid,group,brand}=GP;
+  const {T,V,TAU,texture,color,random,mesh,grid,group}=GP;
   const {sin,cos,PI}=Math;
   const foam=0x65f9e4,amber=0xffad48,rose=0xff5e88;
 

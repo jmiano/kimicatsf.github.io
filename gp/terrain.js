@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,clamp,mix,random,color,blend,group,mesh,grid,texture,Batch,Scatter,brand,wordmark,paw,check,lit}=GP;
-  const {sin,cos,PI,sqrt,max,min,pow,abs}=Math;
-  const {milk,iris,sable,pink,honey,chestnut}=brand;
+  const {T,V,TAU,clamp,mix,random,color,blend,mesh,grid,Batch,Scatter,brand}=GP;
+  const {sin,cos,PI,max,min,abs}=Math;
+  const {milk,iris,sable,pink,chestnut}=brand;
 
   function terrain(parent,track){
     const rand=random(883);
@@ -15,7 +15,7 @@
         const d1=min(d0+150,end);
         const steps=Math.ceil((d1-d0)/2.5);
         for(const s of [-1,1]){
-          const geometry=grid(7,steps,(u,v,i,j)=>{
+          const geometry=grid(7,steps,(u,v,i)=>{
             const d=mix(d0,d1,v),f=track.frame(d);
             const park=d>520&&d<877||d>1150&&d<1640;
             const quay=d>2300 && s<0;
@@ -106,7 +106,6 @@
     }
   }
   function palm(b){
-    const rand=random(9981);
     for(let n=0;n<9;n++){
       const x=(n/9)**2;
       b.beam(n%2?0x9a6244:0xb57c53,x,n*.89,0,((n+1)/9)**2,(n+1)*.89+.033,0,.28-.012*n,.28-.012*n,true,.879);
@@ -186,8 +185,9 @@
   }
 
   function tunnel(parent,track){
+    const lensShape=new T.CylinderGeometry(1,1,1,36);
     const d0=619,d1=771;
-    const shell=grid(32,100,(u,v,i,j)=>{
+    const shell=grid(32,100,(u,v)=>{
       const a=u*PI;
       const q=track.point(mix(d0,d1,v),cos(a)*11.56,sin(a)*9.8-.068);
       q.tint=blend(0x2b2948,0x4f526f,.43+.347*cos(a*16)+.15*sin(v*PI*8));
@@ -233,7 +233,7 @@
         for(const side of [-1,1]){
           const facing=side===1?0:PI;
           b.add(inside,pink,-s*15.68,12.75,side*2.284,s*side,1,1,0,facing,0);
-          const lens=(c,x,y,z,w,h)=>b.cylinder(c,s*x,y,side*z,w,.16,w,36,PI/2);
+          const lens=(c,x,y,z,w,h)=>b.add(lensShape,c,s*x,y,side*z,w,.16,h,PI/2);
           lens(sable,12.24,11.85,2.387,2.324,2.364);
           lens(iris,12.24,11.85,2.492,2.04,2.14);
           lens(sable,12.24,12.102,2.594,1.694,1.68);

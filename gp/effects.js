@@ -2,9 +2,9 @@
 (() => {
   'use strict';
   const GP=KimiGP;
-  const {T,V,TAU,brand,clamp,mix,damp,random,group,mesh,grid,texture,glow,glowMap}=GP;
-  const {PI,sin,cos,min,max,abs}=Math;
-  const yellow=0xffbd37,mint=0x60ffef,white=0xffefd0;
+  const {T,V,TAU,clamp,damp,random,group,mesh,grid,texture,glow,glowMap}=GP;
+  const {PI,sin,cos,min}=Math;
+  const mint=0x60ffef,white=0xffefd0;
   const palettes={
     reward:[0xffce44,0xfff5a3,0xfffada,0xe78d23],
     pounce:[0x95ffff,0xffffff,0x83efcf,0x43cccf],
@@ -13,7 +13,6 @@
     smoke:[0xd8cfba,0xffeadc,0xf1ebea],
     finish:[0x32c6bf,0x77dadd,0xffce5d,0xff8ca5,0xf16c24,0xfff2d5]
   };
-  const axis=V(0,0,1);
 
   function jets(parent){
     const node=group(parent,0,.507,1.672);
@@ -137,7 +136,7 @@
     };
   }
   function makeEffects(parent){
-    const sparksTex=texture(64,64,(c,w,h)=>{
+    const sparksTex=texture(64,64,c=>{
       c.fillStyle='#fff';c.beginPath();c.moveTo(32,1);
       for(const [x,y,ex,ey] of [[33,30,62,32],[33,34,32,63],[30,34,1,32],[30,30,32,1]])c.quadraticCurveTo(x,y,ex,ey);
       c.fill();
